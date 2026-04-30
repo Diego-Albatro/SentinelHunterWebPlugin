@@ -767,6 +767,197 @@ h3 {
     color: var(--muted);
 }
 
+.admin-body {
+    min-height: 100vh;
+}
+
+.admin-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: center;
+    min-height: 78px;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: rgba(6, 8, 19, 0.92);
+    backdrop-filter: blur(18px);
+}
+
+.admin-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    justify-content: center;
+}
+
+.admin-nav a,
+.admin-nav span {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.62rem 0.75rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.admin-nav a {
+    color: var(--text);
+}
+
+.admin-nav span {
+    opacity: 0.58;
+    cursor: not-allowed;
+}
+
+.admin-logout-form {
+    margin: 0;
+}
+
+.admin-main {
+    width: min(1280px, calc(100% - 2rem));
+    margin: 0 auto;
+    padding-bottom: 4rem;
+}
+
+.admin-hero {
+    padding: 4rem 0 2rem;
+}
+
+.admin-hero h1 {
+    font-size: clamp(2.1rem, 5vw, 4rem);
+}
+
+.admin-hero form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-top: 1.5rem;
+}
+
+.admin-login-shell {
+    min-height: 100vh;
+    padding-top: 6rem;
+}
+
+.admin-login-shell h1 {
+    font-size: clamp(2rem, 4vw, 3.2rem);
+}
+
+.admin-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.admin-summary-card,
+.admin-panel,
+.admin-coming-next {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.032)), var(--panel);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(18px);
+}
+
+.admin-summary-card {
+    min-height: 8rem;
+    padding: 1rem;
+}
+
+.admin-summary-card span {
+    display: block;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.admin-summary-card strong {
+    display: block;
+    margin-top: 0.85rem;
+    color: var(--text);
+    font-size: 2.2rem;
+}
+
+.admin-coming-next {
+    display: grid;
+    gap: 1rem;
+    margin: 1rem 0;
+    padding: 1.2rem;
+}
+
+.admin-coming-next div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.admin-coming-next span {
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 8px;
+    padding: 0.72rem 0.9rem;
+    color: var(--muted);
+    background: rgba(3, 7, 18, 0.32);
+}
+
+.admin-panel {
+    margin-top: 1rem;
+    padding: 1.2rem;
+}
+
+.admin-panel__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.admin-panel__heading span {
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 8px;
+    padding: 0.35rem 0.55rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.admin-table-wrap {
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 740px;
+}
+
+.admin-table th,
+.admin-table td {
+    border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+    padding: 0.8rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.admin-table th {
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.admin-table td {
+    color: var(--muted);
+}
+
 .alert {
     border-radius: 8px;
     padding: 1rem;
@@ -829,6 +1020,18 @@ h3 {
     h1 {
         font-size: 3.5rem;
     }
+
+    .admin-header {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-nav {
+        justify-content: flex-start;
+    }
+
+    .admin-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 920px) {
@@ -880,6 +1083,10 @@ h3 {
 
     h1 {
         font-size: 3rem;
+    }
+
+    .admin-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -935,5 +1142,13 @@ h3 {
     .site-footer {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .admin-summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-main {
+        width: min(100% - 1rem, 1280px);
     }
 }

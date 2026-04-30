@@ -12,6 +12,8 @@ require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/rate_limit.php';
 require_once __DIR__ . '/audit.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/admin_auth.php';
+require_once __DIR__ . '/admin_dashboard.php';
 require_once __DIR__ . '/customer.php';
 require_once __DIR__ . '/plans.php';
 require_once __DIR__ . '/pilot_intake.php';
@@ -19,8 +21,11 @@ require_once __DIR__ . '/pilot_intake.php';
 $config = sh_config();
 
 sh_configure_error_handling($config);
-sh_start_secure_session($config);
-send_security_headers($config);
+
+if (PHP_SAPI !== 'cli') {
+    sh_start_secure_session($config);
+    send_security_headers($config);
+}
 
 function sh_configure_error_handling(array $config): void
 {

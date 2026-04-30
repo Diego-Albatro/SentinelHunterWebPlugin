@@ -1,6 +1,6 @@
-# SentinelHunter Phase 3
+# SentinelHunter Phase 4A
 
-Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 3 adds customer registration, login, logout, dashboard, database-backed pricing fallback, and pilot review intake for manual review. It does not add an admin panel, payment checkout, license API, or scanner integration.
+Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 4A adds secure admin authentication and a read-only admin dashboard shell. It does not add admin CRUD, payment checkout, license API, or scanner integration.
 
 ## Setup
 
@@ -11,7 +11,8 @@ Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future
 5. Import `database/seed_phase2_plans.sql` into MySQL.
 6. For existing Phase 2 installs, import `database/phase3_schema.sql`.
 7. Seed the first admin with `scripts/seed_admin.php` from PHP CLI when needed.
-8. Open the site through Apache/cPanel or the local PHP server command below.
+8. Run `scripts/phase4a_smoke_test.php` from PHP CLI.
+9. Open the site through Apache/cPanel or the local PHP server command below.
 
 ## Local PHP Server
 
@@ -148,6 +149,18 @@ Registration stores only `password_hash`. Login uses `password_verify`, regenera
 
 `public/pilot-review.php` stores authorized pilot review requests in `pilot_review_requests`. If the `pilot_review` plan exists, it also creates a related `orders` row with `manual_review` status. The website does not run scans, contact the target, or start payment checkout.
 
+## Admin Auth Shell
+
+Phase 4A adds admin-only pages:
+
+- `public/admin/login.php`
+- `public/admin/logout.php`
+- `public/admin/index.php`
+
+Admin auth uses the existing `admins` table. Admin sessions use separate `admin_id`, `admin_email`, `admin_name`, and `admin_role` session keys. Customer session keys are not reused for admin access.
+
+The admin dashboard is read-only in Phase 4A. It shows summary counts and recent rows for pilot requests, orders, contact messages, and audit logs. CRUD screens are intentionally not included yet.
+
 ## Phase 3 Smoke Test
 
 After importing schema and plan seed SQL:
@@ -157,6 +170,16 @@ F:\Xampp\php\php.exe scripts\phase3_smoke_test.php
 ```
 
 The smoke test is read-only and checks required Phase 3 tables plus the active `pilot_review` plan.
+
+## Phase 4A Smoke Test
+
+After seeding at least one active admin:
+
+```bat
+F:\Xampp\php\php.exe scripts\phase4a_smoke_test.php
+```
+
+The smoke test is read-only and checks required admin dashboard tables, admin helper loading, and that at least one active admin exists.
 
 ## .env Setup
 
@@ -183,6 +206,7 @@ Do not commit `.env`. Do not hardcode database passwords or other secrets in PHP
 - PDO uses exceptions, associative fetch mode, and disabled emulated prepares.
 - Public forms use CSRF tokens, validation, audit logging, and rate-limit checks.
 - Admin seed passwords are stored only as password hashes.
+- Admin login uses CSRF, rate limiting, `password_verify`, and isolated admin session keys.
 - Future license records store only `license_key_hash`, not raw license keys.
 - Future device activation records store only `device_fingerprint_hash`, not raw hardware IDs.
 - Output should be escaped with `e()`.
