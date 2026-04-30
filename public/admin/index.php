@@ -55,14 +55,16 @@ render_admin_header('Dashboard');
 </section>
 
 <section class="admin-coming-next">
-    <h2>Coming Next</h2>
+    <h2>Admin Management</h2>
     <div>
-        <span>Plans</span>
-        <span>Customers</span>
-        <span>Orders</span>
-        <span>Licenses</span>
-        <span>Support Messages</span>
-        <span>Audit Logs</span>
+        <a href="<?= e(site_url('/admin/plans.php')) ?>">Plans</a>
+        <a href="<?= e(site_url('/admin/customers.php')) ?>">Customers</a>
+        <a href="<?= e(site_url('/admin/orders.php')) ?>">Orders</a>
+        <a href="<?= e(site_url('/admin/pilot-requests.php')) ?>">Pilot Requests</a>
+        <a href="<?= e(site_url('/admin/messages.php')) ?>">Messages</a>
+        <a href="<?= e(site_url('/admin/audit-logs.php')) ?>">Audit Logs</a>
+        <span>Licenses Coming Soon</span>
+        <span>Device Reset Coming Soon</span>
     </div>
 </section>
 

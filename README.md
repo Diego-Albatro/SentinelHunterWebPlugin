@@ -1,6 +1,6 @@
-# SentinelHunter Phase 4A
+# SentinelHunter Phase 4B-1
 
-Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 4A adds secure admin authentication and a read-only admin dashboard shell. It does not add admin CRUD, payment checkout, license API, or scanner integration.
+Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 4B-1 adds admin management pages for plan records and read-only operational views. It does not add license key generation, license API, payment checkout, or scanner integration.
 
 ## Setup
 
@@ -12,7 +12,8 @@ Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future
 6. For existing Phase 2 installs, import `database/phase3_schema.sql`.
 7. Seed the first admin with `scripts/seed_admin.php` from PHP CLI when needed.
 8. Run `scripts/phase4a_smoke_test.php` from PHP CLI.
-9. Open the site through Apache/cPanel or the local PHP server command below.
+9. Run `scripts/phase4b1_smoke_test.php` from PHP CLI.
+10. Open the site through Apache/cPanel or the local PHP server command below.
 
 ## Local PHP Server
 
@@ -149,9 +150,9 @@ Registration stores only `password_hash`. Login uses `password_verify`, regenera
 
 `public/pilot-review.php` stores authorized pilot review requests in `pilot_review_requests`. If the `pilot_review` plan exists, it also creates a related `orders` row with `manual_review` status. The website does not run scans, contact the target, or start payment checkout.
 
-## Admin Auth Shell
+## Admin Management
 
-Phase 4A adds admin-only pages:
+Phase 4A adds admin-only authentication and the dashboard shell:
 
 - `public/admin/login.php`
 - `public/admin/logout.php`
@@ -159,7 +160,16 @@ Phase 4A adds admin-only pages:
 
 Admin auth uses the existing `admins` table. Admin sessions use separate `admin_id`, `admin_email`, `admin_name`, and `admin_role` session keys. Customer session keys are not reused for admin access.
 
-The admin dashboard is read-only in Phase 4A. It shows summary counts and recent rows for pilot requests, orders, contact messages, and audit logs. CRUD screens are intentionally not included yet.
+Phase 4B-1 adds:
+
+- `public/admin/plans.php` and `public/admin/plan_edit.php` for plan create/edit/activate/deactivate.
+- `public/admin/customers.php` and `public/admin/customer_view.php` for read-only customer visibility.
+- `public/admin/orders.php` and `public/admin/order_view.php` for read-only order visibility plus manual status/note updates.
+- `public/admin/pilot-requests.php` and `public/admin/pilot-request-view.php` for read-only pilot intake visibility plus manual status updates.
+- `public/admin/messages.php` and `public/admin/message_view.php` for read-only contact/support message visibility.
+- `public/admin/audit-logs.php` and `public/admin/audit-log-view.php` for read-only audit log visibility.
+
+License management, license generation, device reset, payment checkout, and license API endpoints are intentionally not included in Phase 4B-1.
 
 ## Phase 3 Smoke Test
 
@@ -180,6 +190,16 @@ F:\Xampp\php\php.exe scripts\phase4a_smoke_test.php
 ```
 
 The smoke test is read-only and checks required admin dashboard tables, admin helper loading, and that at least one active admin exists.
+
+## Phase 4B-1 Smoke Test
+
+After seeding at least one active admin:
+
+```bat
+F:\Xampp\php\php.exe scripts\phase4b1_smoke_test.php
+```
+
+The smoke test checks required admin management tables plus helper loading. It also exercises plan create/update/status behavior inside a rollback transaction, so no test plan is persisted.
 
 ## .env Setup
 
@@ -207,6 +227,8 @@ Do not commit `.env`. Do not hardcode database passwords or other secrets in PHP
 - Public forms use CSRF tokens, validation, audit logging, and rate-limit checks.
 - Admin seed passwords are stored only as password hashes.
 - Admin login uses CSRF, rate limiting, `password_verify`, and isolated admin session keys.
+- Admin management pages require the admin guard and use CSRF for state-changing plan, order, and pilot request actions.
+- Admin state-changing actions write audit log events.
 - Future license records store only `license_key_hash`, not raw license keys.
 - Future device activation records store only `device_fingerprint_hash`, not raw hardware IDs.
 - Output should be escaped with `e()`.
@@ -215,4 +237,4 @@ Do not commit `.env`. Do not hardcode database passwords or other secrets in PHP
 
 ## Phase Boundary
 
-This phase does not include admin panels, admin CRUD, license activation, license verification, license deactivation, payment integration, checkout, scanner execution, GUI/EXE integration, or visual editing. Those belong in later phases.
+This phase does not include license key generation, license activation, license verification, license deactivation, payment integration, checkout, scanner execution, GUI/EXE integration, or visual editing. Those belong in later phases.

@@ -285,6 +285,12 @@ h3 {
     background: rgba(255, 255, 255, 0.045);
 }
 
+.button--small {
+    min-height: 2.2rem;
+    padding: 0.5rem 0.72rem;
+    font-size: 0.86rem;
+}
+
 .glass-card,
 .hero-visual,
 .price-card,
@@ -898,12 +904,25 @@ h3 {
     gap: 0.6rem;
 }
 
+.admin-coming-next a,
 .admin-coming-next span {
     border: 1px solid rgba(56, 189, 248, 0.16);
     border-radius: 8px;
     padding: 0.72rem 0.9rem;
     color: var(--muted);
     background: rgba(3, 7, 18, 0.32);
+}
+
+.admin-coming-next a {
+    color: var(--text);
+    font-weight: 900;
+}
+
+.admin-page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
 }
 
 .admin-panel {
@@ -956,6 +975,149 @@ h3 {
 
 .admin-table td {
     color: var(--muted);
+}
+
+.admin-table a {
+    color: var(--text);
+}
+
+.admin-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-form,
+.admin-filter-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.admin-form-grid,
+.admin-filter-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-form-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.admin-filter-form {
+    display: grid;
+    align-items: end;
+}
+
+.admin-form label,
+.admin-filter-form label {
+    display: grid;
+    gap: 0.45rem;
+    color: var(--text);
+    font-weight: 800;
+}
+
+.admin-form input,
+.admin-form textarea,
+.admin-form select,
+.admin-filter-form input,
+.admin-filter-form select {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.82rem 0.9rem;
+    color: var(--text);
+    background: rgba(3, 7, 18, 0.56);
+    font: inherit;
+}
+
+.admin-form textarea {
+    resize: vertical;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+}
+
+.admin-inline-form {
+    margin: 0;
+}
+
+.admin-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.85rem;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px;
+    padding: 0.26rem 0.5rem;
+    color: #d8f4ff;
+    font-size: 0.78rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    background: rgba(56, 189, 248, 0.1);
+}
+
+.admin-badge--active {
+    border-color: rgba(125, 211, 252, 0.46);
+    background: rgba(56, 189, 248, 0.16);
+}
+
+.admin-badge--inactive {
+    border-color: rgba(251, 113, 133, 0.5);
+    color: #ffe4e9;
+    background: rgba(251, 113, 133, 0.1);
+}
+
+.admin-detail-grid,
+.admin-note-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.admin-detail-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-detail-grid div,
+.admin-note-grid article {
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 8px;
+    padding: 0.9rem;
+    background: rgba(3, 7, 18, 0.32);
+}
+
+.admin-detail-grid span {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.admin-detail-grid strong {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.admin-note-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-note-grid h3 {
+    font-size: 1rem;
+}
+
+.admin-pre {
+    overflow-x: auto;
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 8px;
+    padding: 1rem;
+    color: var(--text);
+    background: rgba(3, 7, 18, 0.5);
+    white-space: pre-wrap;
 }
 
 .alert {
@@ -1032,6 +1194,11 @@ h3 {
     .admin-summary-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+
+    .admin-detail-grid,
+    .admin-note-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 920px) {
@@ -1087,6 +1254,17 @@ h3 {
 
     .admin-summary-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-page-head,
+    .admin-filter-form,
+    .admin-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-page-head {
+        align-items: flex-start;
+        flex-direction: column;
     }
 }
 
@@ -1150,5 +1328,10 @@ h3 {
 
     .admin-main {
         width: min(100% - 1rem, 1280px);
+    }
+
+    .admin-detail-grid,
+    .admin-note-grid {
+        grid-template-columns: 1fr;
     }
 }

@@ -11,26 +11,66 @@ function audit_log(
 {
     try {
         $pdo = db();
-        $stmt = $pdo->prepare(
-            'INSERT INTO audit_logs (action, event, actor_type, actor_id, actor_identifier, ip_address, user_agent, ip_address_hash, user_agent_hash, context_json, created_at)
-             VALUES (:action, :event, :actor_type, :actor_id, :actor_identifier, :ip_address, :user_agent, :ip_hash, :ua_hash, :context_json, UTC_TIMESTAMP())'
-        );
         $safeEvent = substr($event, 0, 120);
-        $stmt->execute([
-            ':action' => $safeEvent,
-            ':event' => $safeEvent,
-            ':actor_type' => $actorType !== null ? substr($actorType, 0, 40) : null,
-            ':actor_id' => $actorId,
-            ':actor_identifier' => $actorIdentifier !== null ? substr($actorIdentifier, 0, 190) : null,
-            ':ip_address' => null,
-            ':user_agent' => null,
-            ':ip_hash' => hash_value(client_ip_address()),
-            ':ua_hash' => hash_value(user_agent_string()),
-            ':context_json' => json_encode(audit_sanitize_context($context), JSON_THROW_ON_ERROR),
-        ]);
+        $columns = audit_log_table_columns();
+        $fields = [];
+        $placeholders = [];
+        $values = [];
+
+        $columnValues = [
+            'action' => $safeEvent,
+            'event' => $safeEvent,
+            'actor_type' => $actorType !== null ? substr($actorType, 0, 40) : null,
+            'actor_id' => $actorId,
+            'actor_identifier' => $actorIdentifier !== null ? substr($actorIdentifier, 0, 190) : null,
+            'ip_address' => null,
+            'user_agent' => null,
+            'ip_address_hash' => hash_value(client_ip_address()),
+            'user_agent_hash' => hash_value(user_agent_string()),
+            'context_json' => json_encode(audit_sanitize_context($context), JSON_THROW_ON_ERROR),
+        ];
+
+        foreach ($columnValues as $column => $value) {
+            if (!isset($columns[$column])) {
+                continue;
+            }
+
+            $placeholder = ':' . $column;
+            $fields[] = $column;
+            $placeholders[] = $placeholder;
+            $values[$placeholder] = $value;
+        }
+
+        if ($fields === [] || (!isset($columns['action']) && !isset($columns['event']))) {
+            throw new RuntimeException('Audit log table does not contain an event column.');
+        }
+
+        $sql = 'INSERT INTO audit_logs (' . implode(', ', $fields) . ', created_at)
+                VALUES (' . implode(', ', $placeholders) . ', UTC_TIMESTAMP())';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($values);
     } catch (Throwable $exception) {
         error_log('Audit log failed: ' . $exception->getMessage());
     }
+}
+
+function audit_log_table_columns(): array
+{
+    static $columns = null;
+
+    if ($columns !== null) {
+        return $columns;
+    }
+
+    $columns = [];
+    $stmt = db()->query('DESCRIBE audit_logs');
+    foreach ($stmt->fetchAll() as $row) {
+        if (isset($row['Field'])) {
+            $columns[(string)$row['Field']] = true;
+        }
+    }
+
+    return $columns;
 }
 
 function audit_sanitize_context(array $context): array

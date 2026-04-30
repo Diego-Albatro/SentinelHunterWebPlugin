@@ -22,13 +22,14 @@ function render_admin_header(string $title): void
         <span>SentinelHunter Admin</span>
     </a>
     <nav class="admin-nav" aria-label="Admin navigation">
-        <a href="<?= e(site_url('/admin/index.php')) ?>" aria-current="<?= current_page() === 'index.php' ? 'page' : 'false' ?>">Dashboard</a>
-        <span>Plans</span>
-        <span>Customers</span>
-        <span>Orders</span>
-        <span>Licenses</span>
-        <span>Support Messages</span>
-        <span>Audit Logs</span>
+        <?= admin_nav_link('/admin/index.php', 'Dashboard', ['index.php']) ?>
+        <?= admin_nav_link('/admin/plans.php', 'Plans', ['plans.php', 'plan_edit.php']) ?>
+        <?= admin_nav_link('/admin/customers.php', 'Customers', ['customers.php', 'customer_view.php']) ?>
+        <?= admin_nav_link('/admin/orders.php', 'Orders', ['orders.php', 'order_view.php']) ?>
+        <?= admin_nav_link('/admin/pilot-requests.php', 'Pilot Requests', ['pilot-requests.php', 'pilot-request-view.php']) ?>
+        <?= admin_nav_link('/admin/messages.php', 'Messages', ['messages.php', 'message_view.php']) ?>
+        <?= admin_nav_link('/admin/audit-logs.php', 'Audit Logs', ['audit-logs.php', 'audit-log-view.php']) ?>
+        <span>Licenses Soon</span>
     </nav>
     <?php if ($admin !== null): ?>
         <form class="admin-logout-form" method="post" action="<?= e(site_url('/admin/logout.php')) ?>">
@@ -50,13 +51,56 @@ function render_admin_footer(): void
     <?php
 }
 
-function render_admin_table(string $title, array $headers, array $rows, callable $rowRenderer): void
+function admin_nav_link(string $href, string $label, array $pages): string
+{
+    $active = in_array(current_page(), $pages, true) ? ' aria-current="page"' : '';
+
+    return '<a href="' . e(site_url($href)) . '"' . $active . '>' . e($label) . '</a>';
+}
+
+function admin_badge(string $value): string
+{
+    $status = strtolower(trim($value));
+    $class = match ($status) {
+        'active', 'paid', 'accepted', 'completed', 'handled', 'contacted' => 'admin-badge admin-badge--active',
+        'inactive', 'cancelled', 'refunded', 'rejected', 'revoked', 'expired' => 'admin-badge admin-badge--inactive',
+        default => 'admin-badge',
+    };
+
+    return '<span class="' . e($class) . '">' . e($value !== '' ? $value : 'unknown') . '</span>';
+}
+
+function admin_nullable(mixed $value, string $fallback = '-'): string
+{
+    $value = is_string($value) ? trim($value) : $value;
+
+    if ($value === null || $value === '') {
+        return $fallback;
+    }
+
+    return (string)$value;
+}
+
+function admin_money(mixed $min, mixed $max): string
+{
+    if ($min === null && $max === null) {
+        return 'Manual';
+    }
+
+    if ($min !== null && $max !== null && $min !== $max) {
+        return '$' . number_format((float)$min, 2) . '-' . '$' . number_format((float)$max, 2);
+    }
+
+    return '$' . number_format((float)($min ?? $max), 2);
+}
+
+function render_admin_table(string $title, array $headers, array $rows, callable $rowRenderer, string $label = 'Read only'): void
 {
     ?>
 <section class="admin-panel">
     <div class="admin-panel__heading">
         <h2><?= e($title) ?></h2>
-        <span>Read only</span>
+        <span><?= e($label) ?></span>
     </div>
     <?php if ($rows === []): ?>
         <p>No records yet.</p>

@@ -76,8 +76,13 @@ function admin_recent_contact_messages(int $limit = 5): array
 
 function admin_recent_audit_logs(int $limit = 5): array
 {
+    $columns = function_exists('audit_log_table_columns') ? audit_log_table_columns() : [];
+    $actionColumn = isset($columns['action']) ? 'action' : 'event';
+    $actorTypeSelect = isset($columns['actor_type']) ? 'actor_type' : 'NULL';
+    $actorIdSelect = isset($columns['actor_id']) ? 'actor_id' : 'NULL';
+
     $stmt = db()->prepare(
-        'SELECT id, action, actor_type, actor_id, created_at
+        'SELECT id, ' . $actionColumn . ' AS action, ' . $actorTypeSelect . ' AS actor_type, ' . $actorIdSelect . ' AS actor_id, created_at
          FROM audit_logs
          ORDER BY created_at DESC
          LIMIT ' . admin_safe_limit($limit)
