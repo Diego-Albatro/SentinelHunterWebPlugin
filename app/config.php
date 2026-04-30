@@ -20,6 +20,8 @@ function sh_config(): array
         'force_https' => sh_env_bool($env, 'APP_FORCE_HTTPS', false),
         'session_name' => sh_env($env, 'SESSION_NAME', 'sentinelhunter_session'),
         'license_hash_secret' => sh_env($env, 'LICENSE_HASH_SECRET', ''),
+        'license_response_secret' => sh_env($env, 'LICENSE_RESPONSE_SECRET', ''),
+        'device_hash_secret' => sh_env($env, 'DEVICE_HASH_SECRET', ''),
         'db' => [
             'host' => sh_env($env, 'DB_HOST', '127.0.0.1'),
             'port' => (int)sh_env($env, 'DB_PORT', '3306'),

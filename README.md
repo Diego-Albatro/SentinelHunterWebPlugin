@@ -1,6 +1,6 @@
-# SentinelHunter Phase 4B-2
+# SentinelHunter Phase 5
 
-Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 4B-2 adds admin-side license management and device reset/deactivation controls. It does not add public license API endpoints, payment checkout, EXE/CLI integration, or scanner integration.
+Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 5 adds POST-only JSON license API endpoints for future SentinelHunter EXE/CLI validation. It does not add EXE/CLI integration, scanner enforcement, payment checkout, or customer-side activation UI.
 
 ## Setup
 
@@ -14,7 +14,8 @@ Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future
 8. Run `scripts/phase4a_smoke_test.php` from PHP CLI.
 9. Run `scripts/phase4b1_smoke_test.php` from PHP CLI.
 10. Run `scripts/phase4b2_smoke_test.php` from PHP CLI.
-11. Open the site through Apache/cPanel or the local PHP server command below.
+11. Run `scripts/phase5_smoke_test.php` from PHP CLI.
+12. Open the site through Apache/cPanel or the local PHP server command below.
 
 ## Local PHP Server
 
@@ -37,7 +38,7 @@ http://127.0.0.1:8000/index.php
 - Keep `app`, `database`, `scripts`, `.env`, and README files out of direct public access. If your host must use the project root as the document root, the included root `.htaccess` denies sensitive paths and routes public page requests into `/public`.
 - Do not place `scripts/` in the public web root. The recommended public document root remains `public/`.
 - Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_FORCE_HTTPS=true`, and `APP_URL=https://your-domain.example` after HTTPS is active.
-- Set `LICENSE_HASH_SECRET` to a long random value before creating production licenses.
+- Set `LICENSE_HASH_SECRET`, `LICENSE_RESPONSE_SECRET`, and `DEVICE_HASH_SECRET` to long random values before production license use.
 - HSTS is sent only when the app is in production, HTTPS is detected, and `APP_FORCE_HTTPS=true`.
 
 ## Editing Public Content
@@ -180,6 +181,14 @@ Phase 4B-2 adds:
 
 License management stores `license_key_hash` and `license_key_prefix` only. The raw generated license key is displayed once immediately after creation and is not stored in the database. Public license activation, verification, and deactivation API endpoints are intentionally not included in Phase 4B-2.
 
+Phase 5 adds machine JSON endpoints:
+
+- `POST /api/license/activate.php`
+- `POST /api/license/verify.php`
+- `POST /api/license/deactivate.php`
+
+These endpoints accept JSON only, return JSON only, rate-limit requests, audit safe metadata, hash submitted license keys with `LICENSE_HASH_SECRET`, hash submitted device fingerprints with `DEVICE_HASH_SECRET`, and sign responses with `LICENSE_RESPONSE_SECRET`. CSRF is intentionally not used for these machine API endpoints.
+
 ## Phase 3 Smoke Test
 
 After importing schema and plan seed SQL:
@@ -220,6 +229,16 @@ F:\Xampp\php\php.exe scripts\phase4b2_smoke_test.php
 
 The smoke test checks license helper loading, key generation/hash behavior, and rollback-only license create/update/device reset behavior. It does not print raw generated license keys.
 
+## Phase 5 Smoke Test
+
+After setting production secrets or using the local development fallback:
+
+```bat
+F:\Xampp\php\php.exe scripts\phase5_smoke_test.php
+```
+
+The smoke test checks required API tables, helper loading, secret availability, license hash lookup behavior, device hashing, activation/verify/deactivate rules, one-device enforcement, and response signing. It rolls back temporary license data and does not print raw license keys, device fingerprints, or secrets.
+
 ## .env Setup
 
 Use `.env.example` as the template:
@@ -229,7 +248,9 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://your-domain.example
 APP_FORCE_HTTPS=true
-LICENSE_HASH_SECRET=generate-a-long-random-secret
+LICENSE_HASH_SECRET=change_me_to_random_64_hex_chars
+LICENSE_RESPONSE_SECRET=change_me_to_random_64_hex_chars
+DEVICE_HASH_SECRET=change_me_to_random_64_hex_chars
 
 DB_HOST=localhost
 DB_PORT=3306
@@ -238,7 +259,7 @@ DB_USERNAME=cpanel_user
 DB_PASSWORD=use-a-strong-secret
 ```
 
-Do not commit `.env`. Do not hardcode database passwords, license hash secrets, or other secrets in PHP files. In local development, the license helper can use a local fallback when `APP_ENV` is not `production`; production requires `LICENSE_HASH_SECRET`.
+Do not commit `.env`. Do not hardcode database passwords, license hash secrets, response signing secrets, device hash secrets, or other secrets in PHP files. In local development, license API helpers can use local fallbacks when `APP_ENV` is not `production`; production requires all three license API secrets.
 
 ## Security Notes
 
@@ -251,11 +272,13 @@ Do not commit `.env`. Do not hardcode database passwords, license hash secrets, 
 - Admin state-changing actions write audit log events.
 - License records store only `license_key_hash` and a short `license_key_prefix`, not raw license keys.
 - License hashes use HMAC-SHA256 with `LICENSE_HASH_SECRET`.
+- License API responses are signed with HMAC-SHA256 using `LICENSE_RESPONSE_SECRET`.
 - Device activation records store only `device_fingerprint_hash`, not raw hardware IDs; admin views display masked/truncated hashes.
+- License API requests are POST-only JSON and are rate-limited by IP plus license prefix where possible.
 - Output should be escaped with `e()`.
 - Security headers include CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, Referrer Policy, Permissions Policy, and conditional HSTS.
 - Production error handling logs details server-side and shows generic messages to users.
 
 ## Phase Boundary
 
-This phase does not include public license activation, public license verification, public license deactivation, payment integration, checkout, scanner execution, GUI/EXE integration, or visual editing. Those belong in later phases.
+This phase does not include EXE/CLI integration, scanner runtime enforcement, payment integration, checkout, GUI integration, or visual editing. Those belong in later phases.

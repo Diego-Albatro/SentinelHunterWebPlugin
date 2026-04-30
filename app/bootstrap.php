@@ -15,6 +15,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/admin_auth.php';
 require_once __DIR__ . '/admin_dashboard.php';
 require_once __DIR__ . '/license_keys.php';
+require_once __DIR__ . '/license_api.php';
 require_once __DIR__ . '/admin_plans.php';
 require_once __DIR__ . '/admin_customers.php';
 require_once __DIR__ . '/admin_orders.php';
