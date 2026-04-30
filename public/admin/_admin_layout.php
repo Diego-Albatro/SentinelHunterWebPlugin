@@ -26,10 +26,10 @@ function render_admin_header(string $title): void
         <?= admin_nav_link('/admin/plans.php', 'Plans', ['plans.php', 'plan_edit.php']) ?>
         <?= admin_nav_link('/admin/customers.php', 'Customers', ['customers.php', 'customer_view.php']) ?>
         <?= admin_nav_link('/admin/orders.php', 'Orders', ['orders.php', 'order_view.php']) ?>
+        <?= admin_nav_link('/admin/licenses.php', 'Licenses', ['licenses.php', 'license_create.php', 'license_view.php', 'license_activation_view.php']) ?>
         <?= admin_nav_link('/admin/pilot-requests.php', 'Pilot Requests', ['pilot-requests.php', 'pilot-request-view.php']) ?>
         <?= admin_nav_link('/admin/messages.php', 'Messages', ['messages.php', 'message_view.php']) ?>
         <?= admin_nav_link('/admin/audit-logs.php', 'Audit Logs', ['audit-logs.php', 'audit-log-view.php']) ?>
-        <span>Licenses Soon</span>
     </nav>
     <?php if ($admin !== null): ?>
         <form class="admin-logout-form" method="post" action="<?= e(site_url('/admin/logout.php')) ?>">
@@ -63,7 +63,7 @@ function admin_badge(string $value): string
     $status = strtolower(trim($value));
     $class = match ($status) {
         'active', 'paid', 'accepted', 'completed', 'handled', 'contacted' => 'admin-badge admin-badge--active',
-        'inactive', 'cancelled', 'refunded', 'rejected', 'revoked', 'expired' => 'admin-badge admin-badge--inactive',
+        'inactive', 'cancelled', 'refunded', 'rejected', 'revoked', 'expired', 'deactivated', 'reset' => 'admin-badge admin-badge--inactive',
         default => 'admin-badge',
     };
 

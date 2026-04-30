@@ -1120,6 +1120,24 @@ h3 {
     white-space: pre-wrap;
 }
 
+.license-once {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.license-once code {
+    display: block;
+    overflow-x: auto;
+    border: 1px solid rgba(125, 211, 252, 0.46);
+    border-radius: 8px;
+    padding: 0.9rem;
+    color: var(--text);
+    background: rgba(3, 7, 18, 0.48);
+    font-size: 1.05rem;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
 .alert {
     border-radius: 8px;
     padding: 1rem;

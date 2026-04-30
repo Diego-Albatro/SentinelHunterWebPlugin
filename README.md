@@ -1,6 +1,6 @@
-# SentinelHunter Phase 4B-1
+# SentinelHunter Phase 4B-2
 
-Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 4B-1 adds admin management pages for plan records and read-only operational views. It does not add license key generation, license API, payment checkout, or scanner integration.
+Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 4B-2 adds admin-side license management and device reset/deactivation controls. It does not add public license API endpoints, payment checkout, EXE/CLI integration, or scanner integration.
 
 ## Setup
 
@@ -13,7 +13,8 @@ Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future
 7. Seed the first admin with `scripts/seed_admin.php` from PHP CLI when needed.
 8. Run `scripts/phase4a_smoke_test.php` from PHP CLI.
 9. Run `scripts/phase4b1_smoke_test.php` from PHP CLI.
-10. Open the site through Apache/cPanel or the local PHP server command below.
+10. Run `scripts/phase4b2_smoke_test.php` from PHP CLI.
+11. Open the site through Apache/cPanel or the local PHP server command below.
 
 ## Local PHP Server
 
@@ -36,6 +37,7 @@ http://127.0.0.1:8000/index.php
 - Keep `app`, `database`, `scripts`, `.env`, and README files out of direct public access. If your host must use the project root as the document root, the included root `.htaccess` denies sensitive paths and routes public page requests into `/public`.
 - Do not place `scripts/` in the public web root. The recommended public document root remains `public/`.
 - Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_FORCE_HTTPS=true`, and `APP_URL=https://your-domain.example` after HTTPS is active.
+- Set `LICENSE_HASH_SECRET` to a long random value before creating production licenses.
 - HSTS is sent only when the app is in production, HTTPS is detected, and `APP_FORCE_HTTPS=true`.
 
 ## Editing Public Content
@@ -169,7 +171,14 @@ Phase 4B-1 adds:
 - `public/admin/messages.php` and `public/admin/message_view.php` for read-only contact/support message visibility.
 - `public/admin/audit-logs.php` and `public/admin/audit-log-view.php` for read-only audit log visibility.
 
-License management, license generation, device reset, payment checkout, and license API endpoints are intentionally not included in Phase 4B-1.
+Phase 4B-2 adds:
+
+- `public/admin/licenses.php` for admin-only license listing and filtering.
+- `public/admin/license_create.php` for admin-only license generation.
+- `public/admin/license_view.php` for license metadata, status, expiration, device limit, and activation list management.
+- `public/admin/license_activation_view.php` for device activation reset/deactivation.
+
+License management stores `license_key_hash` and `license_key_prefix` only. The raw generated license key is displayed once immediately after creation and is not stored in the database. Public license activation, verification, and deactivation API endpoints are intentionally not included in Phase 4B-2.
 
 ## Phase 3 Smoke Test
 
@@ -201,6 +210,16 @@ F:\Xampp\php\php.exe scripts\phase4b1_smoke_test.php
 
 The smoke test checks required admin management tables plus helper loading. It also exercises plan create/update/status behavior inside a rollback transaction, so no test plan is persisted.
 
+## Phase 4B-2 Smoke Test
+
+After setting `LICENSE_HASH_SECRET` for production or using the local development fallback:
+
+```bat
+F:\Xampp\php\php.exe scripts\phase4b2_smoke_test.php
+```
+
+The smoke test checks license helper loading, key generation/hash behavior, and rollback-only license create/update/device reset behavior. It does not print raw generated license keys.
+
 ## .env Setup
 
 Use `.env.example` as the template:
@@ -210,6 +229,7 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://your-domain.example
 APP_FORCE_HTTPS=true
+LICENSE_HASH_SECRET=generate-a-long-random-secret
 
 DB_HOST=localhost
 DB_PORT=3306
@@ -218,7 +238,7 @@ DB_USERNAME=cpanel_user
 DB_PASSWORD=use-a-strong-secret
 ```
 
-Do not commit `.env`. Do not hardcode database passwords or other secrets in PHP files.
+Do not commit `.env`. Do not hardcode database passwords, license hash secrets, or other secrets in PHP files. In local development, the license helper can use a local fallback when `APP_ENV` is not `production`; production requires `LICENSE_HASH_SECRET`.
 
 ## Security Notes
 
@@ -229,12 +249,13 @@ Do not commit `.env`. Do not hardcode database passwords or other secrets in PHP
 - Admin login uses CSRF, rate limiting, `password_verify`, and isolated admin session keys.
 - Admin management pages require the admin guard and use CSRF for state-changing plan, order, and pilot request actions.
 - Admin state-changing actions write audit log events.
-- Future license records store only `license_key_hash`, not raw license keys.
-- Future device activation records store only `device_fingerprint_hash`, not raw hardware IDs.
+- License records store only `license_key_hash` and a short `license_key_prefix`, not raw license keys.
+- License hashes use HMAC-SHA256 with `LICENSE_HASH_SECRET`.
+- Device activation records store only `device_fingerprint_hash`, not raw hardware IDs; admin views display masked/truncated hashes.
 - Output should be escaped with `e()`.
 - Security headers include CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, Referrer Policy, Permissions Policy, and conditional HSTS.
 - Production error handling logs details server-side and shows generic messages to users.
 
 ## Phase Boundary
 
-This phase does not include license key generation, license activation, license verification, license deactivation, payment integration, checkout, scanner execution, GUI/EXE integration, or visual editing. Those belong in later phases.
+This phase does not include public license activation, public license verification, public license deactivation, payment integration, checkout, scanner execution, GUI/EXE integration, or visual editing. Those belong in later phases.

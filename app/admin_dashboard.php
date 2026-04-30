@@ -98,6 +98,7 @@ function admin_dashboard_data(): array
         'counts' => admin_dashboard_counts(),
         'pilot_requests' => admin_recent_pilot_requests(),
         'orders' => admin_recent_orders(),
+        'licenses' => function_exists('admin_recent_licenses') ? admin_recent_licenses() : [],
         'contact_messages' => admin_recent_contact_messages(),
         'audit_logs' => admin_recent_audit_logs(),
     ];

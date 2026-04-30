@@ -12,6 +12,7 @@ $data = [
     'counts' => [],
     'pilot_requests' => [],
     'orders' => [],
+    'licenses' => [],
     'contact_messages' => [],
     'audit_logs' => [],
 ];
@@ -60,10 +61,10 @@ render_admin_header('Dashboard');
         <a href="<?= e(site_url('/admin/plans.php')) ?>">Plans</a>
         <a href="<?= e(site_url('/admin/customers.php')) ?>">Customers</a>
         <a href="<?= e(site_url('/admin/orders.php')) ?>">Orders</a>
+        <a href="<?= e(site_url('/admin/licenses.php')) ?>">Licenses</a>
         <a href="<?= e(site_url('/admin/pilot-requests.php')) ?>">Pilot Requests</a>
         <a href="<?= e(site_url('/admin/messages.php')) ?>">Messages</a>
         <a href="<?= e(site_url('/admin/audit-logs.php')) ?>">Audit Logs</a>
-        <span>Licenses Coming Soon</span>
         <span>Device Reset Coming Soon</span>
     </div>
 </section>
@@ -87,6 +88,18 @@ render_admin_table('Recent Orders', ['ID', 'Customer', 'Email', 'Plan', 'Status'
         . '<td>' . e($row['customer_email'] ?? '') . '</td>'
         . '<td>' . e($row['plan_name'] ?? 'Manual review') . '</td>'
         . '<td>' . e($row['status'] ?? '') . '</td>'
+        . '<td>' . e($row['created_at'] ?? '') . '</td>'
+        . '</tr>';
+});
+
+render_admin_table('Recent Licenses', ['ID', 'Prefix', 'Customer', 'Plan', 'Status', 'Devices', 'Created'], $data['licenses'], static function (array $row): string {
+    return '<tr>'
+        . '<td>' . e($row['id'] ?? '') . '</td>'
+        . '<td>' . e(mask_license_key_prefix($row['license_key_prefix'] ?? '')) . '</td>'
+        . '<td>' . e(admin_nullable($row['user_email'] ?? ($row['order_customer_email'] ?? null))) . '</td>'
+        . '<td>' . e(admin_nullable($row['plan_name'] ?? null, 'Manual')) . '</td>'
+        . '<td>' . admin_badge((string)($row['status'] ?? '')) . '</td>'
+        . '<td>' . e((string)($row['activation_count'] ?? '0')) . '/' . e((string)($row['device_limit'] ?? '1')) . '</td>'
         . '<td>' . e($row['created_at'] ?? '') . '</td>'
         . '</tr>';
 });
