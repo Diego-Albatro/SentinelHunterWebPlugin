@@ -1,6 +1,6 @@
-# SentinelHunter Phase 5
+# SentinelHunter Phase 5.5
 
-Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 5 adds POST-only JSON license API endpoints for future SentinelHunter EXE/CLI validation. It does not add EXE/CLI integration, scanner enforcement, payment checkout, or customer-side activation UI.
+Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 5.5 hardens deployment readiness, file exposure protection, API behavior, and final validation. It does not add EXE/CLI integration, scanner enforcement, payment checkout, or new product features.
 
 ## Setup
 
@@ -15,7 +15,9 @@ Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future
 9. Run `scripts/phase4b1_smoke_test.php` from PHP CLI.
 10. Run `scripts/phase4b2_smoke_test.php` from PHP CLI.
 11. Run `scripts/phase5_smoke_test.php` from PHP CLI.
-12. Open the site through Apache/cPanel or the local PHP server command below.
+12. Run `scripts/phase55_security_check.php` from PHP CLI.
+13. Review `docs/deployment_checklist.md`.
+14. Open the site through Apache/cPanel or the local PHP server command below.
 
 ## Local PHP Server
 
@@ -36,6 +38,7 @@ http://127.0.0.1:8000/index.php
 - Use PHP 8.2 or newer.
 - Prefer setting the website document root to the `public` directory.
 - Keep `app`, `database`, `scripts`, `.env`, and README files out of direct public access. If your host must use the project root as the document root, the included root `.htaccess` denies sensitive paths and routes public page requests into `/public`.
+- The root `.htaccess` also denies `.git`, docs, SQL/log/config-style files, and common backup/config extensions.
 - Do not place `scripts/` in the public web root. The recommended public document root remains `public/`.
 - Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_FORCE_HTTPS=true`, and `APP_URL=https://your-domain.example` after HTTPS is active.
 - Set `LICENSE_HASH_SECRET`, `LICENSE_RESPONSE_SECRET`, and `DEVICE_HASH_SECRET` to long random values before production license use.
@@ -238,6 +241,22 @@ F:\Xampp\php\php.exe scripts\phase5_smoke_test.php
 ```
 
 The smoke test checks required API tables, helper loading, secret availability, license hash lookup behavior, device hashing, activation/verify/deactivate rules, one-device enforcement, and response signing. It rolls back temporary license data and does not print raw license keys, device fingerprints, or secrets.
+
+## Phase 5.5 Security Check
+
+Run:
+
+```bat
+F:\Xampp\php\php.exe scripts\phase55_security_check.php
+```
+
+The check verifies required files, helper loading, secret configuration behavior, private path protection references, security header configuration, critical database tables, active admin and plan records, license hashing, and response signing. It does not print secrets, password hashes, raw license keys, or raw device fingerprints.
+
+The deployment checklist is in:
+
+```text
+docs/deployment_checklist.md
+```
 
 ## .env Setup
 

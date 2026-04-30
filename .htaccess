@@ -1,24 +1,26 @@
 Options -Indexes
 DirectoryIndex public/index.php
 
-<FilesMatch "^(\.env|\.ht|README\.md$)">
+<FilesMatch "^(\.env|\.ht|README\.md$|composer\.(json|lock)$|package(-lock)?\.json$)">
     Require all denied
 </FilesMatch>
 
-<FilesMatch "\.(sql|log|ini)$">
+<FilesMatch "\.(sql|log|ini|env|bak|backup|dist|md)$">
     Require all denied
 </FilesMatch>
 
 <IfModule mod_alias.c>
-    RedirectMatch 403 ^/(app|database)(/|$)
+    RedirectMatch 403 ^/(app|database|scripts|docs)(/|$)
     RedirectMatch 403 ^/\.(env|git)
-    RedirectMatch 403 /(README\.md|schema\.sql)$
+    RedirectMatch 403 /(README\.md|schema\.sql|deployment_checklist\.md)$
 </IfModule>
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    RewriteRule ^(app|database)(/|$) - [F,L]
+    RewriteRule ^(app|database|scripts|docs)(/|$) - [F,L]
+    RewriteRule (^|/)\.git(/|$) - [F,L]
+    RewriteRule (^|/)\.env$ - [F,L]
     RewriteRule ^public/ - [L]
 
     RewriteCond %{REQUEST_FILENAME} -f [OR]

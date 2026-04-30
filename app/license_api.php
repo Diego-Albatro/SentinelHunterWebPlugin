@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 function license_api_endpoint(string $action): void
 {
-    if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
-        api_response(license_api_error_payload('method_not_allowed', 'Use POST with a JSON body.'), 405);
-    }
-
     try {
+        if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
+            api_response(license_api_error_payload('method_not_allowed', 'Use POST with a JSON body.'), 405);
+        }
+
         if (!license_api_ip_rate_limit($action)) {
             audit_log('license_api.' . $action . '.ip_rate_limited', ['ip_limited' => true], 'api');
             api_response(license_api_error_payload('rate_limited', 'Too many requests. Please try again later.'), 429);
