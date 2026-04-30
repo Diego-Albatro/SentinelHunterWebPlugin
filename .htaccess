@@ -1,0 +1,37 @@
+Options -Indexes
+DirectoryIndex public/index.php
+
+<FilesMatch "^(\.env|\.ht|README\.md$)">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|log|ini)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_alias.c>
+    RedirectMatch 403 ^/(app|database)(/|$)
+    RedirectMatch 403 ^/\.(env|git)
+    RedirectMatch 403 /(README\.md|schema\.sql)$
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteRule ^(app|database)(/|$) - [F,L]
+    RewriteRule ^public/ - [L]
+
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^$ public/index.php [L]
+    RewriteRule ^(.+\.php)$ public/$1 [L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

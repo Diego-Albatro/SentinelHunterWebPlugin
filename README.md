@@ -1,0 +1,194 @@
+# SentinelHunter Phase 3
+
+Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future license portal. Phase 3 adds customer registration, login, logout, dashboard, database-backed pricing fallback, and pilot review intake for manual review. It does not add an admin panel, payment checkout, license API, or scanner integration.
+
+## Setup
+
+1. Upload or clone the project files.
+2. Copy `.env.example` to `.env`.
+3. Fill in your local database values in `.env`.
+4. Import `database/schema.sql` into MySQL.
+5. Import `database/seed_phase2_plans.sql` into MySQL.
+6. For existing Phase 2 installs, import `database/phase3_schema.sql`.
+7. Seed the first admin with `scripts/seed_admin.php` from PHP CLI when needed.
+8. Open the site through Apache/cPanel or the local PHP server command below.
+
+## Local PHP Server
+
+From the project root:
+
+```bash
+php -S 127.0.0.1:8000 -t public
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8000/index.php
+```
+
+## cPanel Deployment Notes
+
+- Use PHP 8.2 or newer.
+- Prefer setting the website document root to the `public` directory.
+- Keep `app`, `database`, `scripts`, `.env`, and README files out of direct public access. If your host must use the project root as the document root, the included root `.htaccess` denies sensitive paths and routes public page requests into `/public`.
+- Do not place `scripts/` in the public web root. The recommended public document root remains `public/`.
+- Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_FORCE_HTTPS=true`, and `APP_URL=https://your-domain.example` after HTTPS is active.
+- HSTS is sent only when the app is in production, HTTPS is detected, and `APP_FORCE_HTTPS=true`.
+
+## Editing Public Content
+
+Most public page copy and button destinations are controlled from:
+
+```text
+app/site_content.php
+```
+
+Edit this file for:
+
+- Site name and tagline
+- Navigation items
+- Hero headline, subtitle, and CTA buttons
+- Product feature cards
+- Pilot review offer sections
+- Pricing cards
+- Trust and scope disclaimers
+- Docs blocks
+- Contact page text
+
+Theme values are controlled from:
+
+```text
+app/theme.php
+```
+
+Edit this file for the public theme name, theme class, color palette reference values, and glow/effect settings. The active frontend stylesheet is served from `public/assets/css/style.css` when the document root is `public`.
+
+## Database Import
+
+Create a MySQL database and user in cPanel, grant the user permissions for the database, then import `database/schema.sql`.
+
+```bash
+mysql -u your_user -p your_database < database/schema.sql
+```
+
+In phpMyAdmin, choose the database, open the Import tab, and upload `database/schema.sql`.
+
+The current schema includes:
+
+- `contact_messages`
+- `audit_logs`
+- `rate_limits`
+- `users`
+- `admins`
+- `plans`
+- `orders`
+- `licenses`
+- `license_activations`
+- `pilot_review_requests`
+
+Raw license keys and raw device fingerprints are not stored. The schema stores `license_key_hash` and `device_fingerprint_hash`.
+
+For an existing Phase 2 database, import this after the original schema:
+
+```text
+database/phase3_schema.sql
+```
+
+## Plan Seed Import
+
+After importing the schema, import:
+
+```text
+database/seed_phase2_plans.sql
+```
+
+In phpMyAdmin, choose the same database, open the Import tab, and upload `database/seed_phase2_plans.sql`.
+
+This seeds safe placeholders for:
+
+- `pilot_review`
+- `starter`
+- `professional`
+- `enterprise`
+
+## Admin Seed
+
+Run the admin seed only from PHP CLI. Do not place `scripts/` under `public/`.
+
+Windows command prompt example:
+
+```bat
+set SEED_ADMIN_EMAIL=admin@example.com
+set SEED_ADMIN_PASSWORD=ChangeThisPassword123!
+set SEED_ADMIN_NAME=SentinelHunter Admin
+F:\Xampp\php\php.exe scripts\seed_admin.php
+```
+
+To rotate the password for an existing admin:
+
+```bat
+F:\Xampp\php\php.exe scripts\seed_admin.php --update-password
+```
+
+The seed script validates email, requires a password of at least 12 characters, hashes the password, and never prints the password.
+
+## Customer Auth
+
+Phase 3 adds customer-only pages:
+
+- `public/register.php`
+- `public/login.php`
+- `public/logout.php`
+- `public/dashboard.php`
+
+Registration stores only `password_hash`. Login uses `password_verify`, regenerates the session ID, updates `last_login_at`, and stores only `user_id`, `user_email`, and `user_name` in the session.
+
+## Pilot Review Intake
+
+`public/pilot-review.php` stores authorized pilot review requests in `pilot_review_requests`. If the `pilot_review` plan exists, it also creates a related `orders` row with `manual_review` status. The website does not run scans, contact the target, or start payment checkout.
+
+## Phase 3 Smoke Test
+
+After importing schema and plan seed SQL:
+
+```bat
+F:\Xampp\php\php.exe scripts\phase3_smoke_test.php
+```
+
+The smoke test is read-only and checks required Phase 3 tables plus the active `pilot_review` plan.
+
+## .env Setup
+
+Use `.env.example` as the template:
+
+```text
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://your-domain.example
+APP_FORCE_HTTPS=true
+
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=cpanel_database
+DB_USERNAME=cpanel_user
+DB_PASSWORD=use-a-strong-secret
+```
+
+Do not commit `.env`. Do not hardcode database passwords or other secrets in PHP files.
+
+## Security Notes
+
+- Sessions use strict mode, HTTP-only cookies, secure cookies when HTTPS is active or forced, and periodic session ID regeneration.
+- PDO uses exceptions, associative fetch mode, and disabled emulated prepares.
+- Public forms use CSRF tokens, validation, audit logging, and rate-limit checks.
+- Admin seed passwords are stored only as password hashes.
+- Future license records store only `license_key_hash`, not raw license keys.
+- Future device activation records store only `device_fingerprint_hash`, not raw hardware IDs.
+- Output should be escaped with `e()`.
+- Security headers include CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, Referrer Policy, Permissions Policy, and conditional HSTS.
+- Production error handling logs details server-side and shows generic messages to users.
+
+## Phase Boundary
+
+This phase does not include admin panels, admin CRUD, license activation, license verification, license deactivation, payment integration, checkout, scanner execution, GUI/EXE integration, or visual editing. Those belong in later phases.

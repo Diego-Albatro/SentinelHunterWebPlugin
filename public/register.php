@@ -1,0 +1,111 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../app/bootstrap.php';
+
+if (is_logged_in()) {
+    redirect_to('/dashboard.php');
+}
+
+$errors = [];
+$old = [
+    'full_name' => '',
+    'company_name' => '',
+    'email' => '',
+];
+
+if (is_post_request()) {
+    $old = [
+        'full_name' => trim((string)($_POST['full_name'] ?? '')),
+        'company_name' => trim((string)($_POST['company_name'] ?? '')),
+        'email' => strtolower(trim((string)($_POST['email'] ?? ''))),
+    ];
+    $password = (string)($_POST['password'] ?? '');
+    $confirmPassword = (string)($_POST['confirm_password'] ?? '');
+
+    if (!rate_limit_attempt('customer_register', auth_rate_identifier($old['email']), 5, 900)) {
+        $errors[] = 'Too many registration attempts. Please wait a few minutes and try again.';
+        audit_log('customer.register.rate_limited', ['email_hash' => hash_value($old['email'])]);
+    }
+
+    if (!csrf_token_is_valid((string)($_POST['csrf_token'] ?? ''))) {
+        $errors[] = 'The form session expired. Please refresh and try again.';
+        audit_log('customer.register.csrf_failed', ['email_hash' => hash_value($old['email'])]);
+    }
+
+    $errors = array_merge($errors, validate_required($old['full_name'], 'Full name'));
+    $errors = array_merge($errors, validate_string_length($old['full_name'], 'Full name', 2, 160));
+    $errors = array_merge($errors, validate_string_length($old['company_name'], 'Company name', 0, 160));
+    $errors = array_merge($errors, validate_email_address($old['email'], 'Email'));
+
+    if (strlen($password) < 12) {
+        $errors[] = 'Password must be at least 12 characters.';
+    }
+
+    if ($password !== $confirmPassword) {
+        $errors[] = 'Password confirmation must match.';
+    }
+
+    if ($errors === []) {
+        try {
+            if (find_user_by_email($old['email']) !== null) {
+                $errors[] = 'An account with this email already exists.';
+            } else {
+                $userId = create_user($old['email'], $password, $old['full_name'], $old['company_name']);
+                audit_log('customer.registered', ['email_hash' => hash_value($old['email'])], 'user', null, $userId);
+                redirect_to('/login.php?registered=1');
+            }
+        } catch (Throwable $exception) {
+            error_log('Registration failed: ' . $exception->getMessage());
+            $errors[] = 'Registration is temporarily unavailable. Please try again later.';
+        }
+    }
+}
+
+render_header('Register', 'Create a SentinelHunter customer account.');
+?>
+<section class="page-hero">
+    <p class="eyebrow">Customer account</p>
+    <h1>Create your SentinelHunter account.</h1>
+    <p>Use your account to track pilot review requests and future manual-review orders.</p>
+</section>
+
+<section class="auth-shell">
+    <form class="contact-form glass-card auth-card" method="post" action="<?= e(site_url('/register.php')) ?>" novalidate>
+        <?= csrf_field() ?>
+        <?php if ($errors !== []): ?>
+            <div class="alert alert--error" role="alert">
+                <strong>Please review registration.</strong>
+                <ul>
+                    <?php foreach ($errors as $error): ?>
+                        <li><?= e($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+        <label>
+            <span>Full name</span>
+            <input type="text" name="full_name" value="<?= e($old['full_name']) ?>" maxlength="160" autocomplete="name" required>
+        </label>
+        <label>
+            <span>Company name</span>
+            <input type="text" name="company_name" value="<?= e($old['company_name']) ?>" maxlength="160" autocomplete="organization">
+        </label>
+        <label>
+            <span>Email</span>
+            <input type="email" name="email" value="<?= e($old['email']) ?>" maxlength="190" autocomplete="email" required>
+        </label>
+        <label>
+            <span>Password</span>
+            <input type="password" name="password" minlength="12" autocomplete="new-password" required>
+        </label>
+        <label>
+            <span>Confirm password</span>
+            <input type="password" name="confirm_password" minlength="12" autocomplete="new-password" required>
+        </label>
+        <button class="button button--primary" type="submit">Register</button>
+        <p class="form-note">Already have an account? <a href="<?= e(site_url('/login.php')) ?>">Login</a></p>
+    </form>
+</section>
+<?php
+render_footer();
