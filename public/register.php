@@ -64,15 +64,17 @@ if (is_post_request()) {
 
 render_header('Register', 'Create a SentinelHunter customer account.');
 ?>
-<section class="page-hero">
-    <p class="eyebrow">Customer account</p>
-    <h1>Create your SentinelHunter account.</h1>
-    <p>Use your account to track pilot review requests and future manual-review orders.</p>
-</section>
-
-<section class="auth-shell">
+<section class="auth-page">
+    <div class="container auth-intro">
+        <h1>Create your <span class="text-red">account.</span></h1>
+        <p>Track pilot review requests, manual-review orders, and future license portal access.</p>
+    </div>
+    <div class="auth-shell">
     <form class="contact-form glass-card auth-card" method="post" action="<?= e(site_url('/register.php')) ?>" novalidate>
         <?= csrf_field() ?>
+        <span class="icon-badge auth-card__mark" aria-hidden="true">S</span>
+        <h2>Register for SentinelHunter</h2>
+        <p class="form-note">Use a 12+ character password. Raw passwords are never stored.</p>
         <?php if ($errors !== []): ?>
             <div class="alert alert--error" role="alert">
                 <strong>Please review registration.</strong>
@@ -85,27 +87,28 @@ render_header('Register', 'Create a SentinelHunter customer account.');
         <?php endif; ?>
         <label>
             <span>Full name</span>
-            <input type="text" name="full_name" value="<?= e($old['full_name']) ?>" maxlength="160" autocomplete="name" required>
+            <input type="text" name="full_name" value="<?= e($old['full_name']) ?>" maxlength="160" autocomplete="name" placeholder="Your name" required>
         </label>
         <label>
             <span>Company name</span>
-            <input type="text" name="company_name" value="<?= e($old['company_name']) ?>" maxlength="160" autocomplete="organization">
+            <input type="text" name="company_name" value="<?= e($old['company_name']) ?>" maxlength="160" autocomplete="organization" placeholder="Company">
         </label>
         <label>
             <span>Email</span>
-            <input type="email" name="email" value="<?= e($old['email']) ?>" maxlength="190" autocomplete="email" required>
+            <input type="email" name="email" value="<?= e($old['email']) ?>" maxlength="190" autocomplete="email" placeholder="you@example.com" required>
         </label>
         <label>
             <span>Password</span>
-            <input type="password" name="password" minlength="12" autocomplete="new-password" required>
+            <input type="password" name="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters" required>
         </label>
         <label>
             <span>Confirm password</span>
-            <input type="password" name="confirm_password" minlength="12" autocomplete="new-password" required>
+            <input type="password" name="confirm_password" minlength="12" autocomplete="new-password" placeholder="Repeat password" required>
         </label>
-        <button class="button button--primary" type="submit">Register</button>
+        <button class="btn btn-primary button button--primary" type="submit">Register</button>
         <p class="form-note">Already have an account? <a href="<?= e(site_url('/login.php')) ?>">Login</a></p>
     </form>
+    </div>
 </section>
 <?php
 render_footer();

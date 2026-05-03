@@ -82,63 +82,77 @@ if (is_post_request()) {
 
 render_header('Contact', 'Contact SentinelHunter.');
 ?>
-<section class="page-hero">
-    <p class="eyebrow"><?= e($contact['eyebrow']) ?></p>
-    <h1><?= e($contact['headline']) ?></h1>
-    <p><?= e($contact['subtitle']) ?></p>
+<section class="hero">
+    <div class="container contact-layout">
+        <div class="cyber-visual" aria-hidden="true">
+            <div class="cyber-symbol cyber-symbol--headset"></div>
+        </div>
+        <div class="hero-copy">
+            <p class="eyebrow"><?= e($contact['eyebrow']) ?></p>
+            <h1>Talk to a Security Expert.<br><span class="text-red">We're listening.</span></h1>
+            <p><?= e($contact['subtitle']) ?></p>
+            <div class="contact-signals">
+                <?php foreach ($contact['signals'] as $signal): ?>
+                    <div class="signal-item"><span class="signal-dot">V</span><span><?= e($signal) ?></span></div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
 </section>
 
-<section class="form-section">
-    <div class="form-copy glass-card">
-        <p class="eyebrow">Secure request</p>
-        <h2><?= e($contact['sidebar_title']) ?></h2>
-        <p><?= e($contact['sidebar_text']) ?></p>
-        <ul class="contact-signals">
-            <?php foreach ($contact['signals'] as $signal): ?>
-                <li><?= e($signal) ?></li>
-            <?php endforeach; ?>
-        </ul>
-    </div>
-    <form class="contact-form glass-card" method="post" action="<?= e(site_url('/contact.php')) ?>" novalidate>
-        <?= csrf_field() ?>
-
-        <?php if ($success): ?>
-            <div class="alert alert--success" role="status">Your message was received.</div>
-        <?php endif; ?>
-
-        <?php if ($errors !== []): ?>
-            <div class="alert alert--error" role="alert">
-                <strong>Please review the form.</strong>
-                <ul>
-                    <?php foreach ($errors as $error): ?>
-                        <li><?= e($error) ?></li>
-                    <?php endforeach; ?>
-                </ul>
+<section class="section section-tight">
+    <div class="container contact-layout">
+        <div>
+            <div class="contact-card-grid">
+                <article class="feature-card"><span class="icon-badge">@</span><h3>Email Us</h3><p>support@sentinelhunter.local</p><p>We aim to respond within one business day.</p></article>
+                <article class="feature-card"><span class="icon-badge">P</span><h3>Call Us</h3><p>Scheduled calls after request review.</p><p>Remote-first security support.</p></article>
+                <article class="feature-card"><span class="icon-badge">L</span><h3>License Portal</h3><p>Questions about activation, device reset, or account access.</p></article>
+                <article class="feature-card"><span class="icon-badge">T</span><h3>Response Time</h3><p><span class="text-red">&lt; 1 business day</span></p><p>For scoped pilot and portal requests.</p></article>
             </div>
-        <?php endif; ?>
+        </div>
 
-        <label>
-            <span>Name</span>
-            <input type="text" name="name" value="<?= e($old['name']) ?>" maxlength="120" autocomplete="name" required>
-        </label>
-        <label>
-            <span>Email</span>
-            <input type="email" name="email" value="<?= e($old['email']) ?>" maxlength="190" autocomplete="email" required>
-        </label>
-        <label>
-            <span>Company</span>
-            <input type="text" name="company" value="<?= e($old['company']) ?>" maxlength="160" autocomplete="organization">
-        </label>
-        <label>
-            <span>Subject</span>
-            <input type="text" name="subject" value="<?= e($old['subject']) ?>" maxlength="190" required>
-        </label>
-        <label>
-            <span>Message</span>
-            <textarea name="message" rows="6" maxlength="4000" required><?= e($old['message']) ?></textarea>
-        </label>
-        <button class="button button--primary" type="submit">Contact</button>
-    </form>
+        <form class="contact-form glass-card" method="post" action="<?= e(site_url('/contact.php')) ?>" novalidate>
+            <?= csrf_field() ?>
+            <h2>Send us a Message</h2>
+            <p>Fill out the form and our team will get back to you shortly.</p>
+
+            <?php if ($success): ?>
+                <div class="alert alert--success" role="status">Your message was received.</div>
+            <?php endif; ?>
+
+            <?php if ($errors !== []): ?>
+                <div class="alert alert--error" role="alert">
+                    <strong>Please review the form.</strong>
+                    <ul>
+                        <?php foreach ($errors as $error): ?>
+                            <li><?= e($error) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+
+            <label><span>Full name</span><input type="text" name="name" value="<?= e($old['name']) ?>" maxlength="120" autocomplete="name" required></label>
+            <label><span>Work email</span><input type="email" name="email" value="<?= e($old['email']) ?>" maxlength="190" autocomplete="email" required></label>
+            <label><span>Company</span><input type="text" name="company" value="<?= e($old['company']) ?>" maxlength="160" autocomplete="organization"></label>
+            <label><span>Use case</span><input type="text" name="subject" value="<?= e($old['subject']) ?>" maxlength="190" placeholder="Pilot review, license portal, deployment..." required></label>
+            <label><span>Message</span><textarea name="message" rows="6" maxlength="4000" placeholder="Tell us about your requirements..." required><?= e($old['message']) ?></textarea></label>
+            <button class="btn btn-primary button button--primary" type="submit">Submit Message</button>
+            <p class="form-note">Your information is stored securely and never printed publicly.</p>
+        </form>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container cta-band">
+        <div>
+            <p class="eyebrow">Ready to strengthen your security posture?</p>
+            <h2>Discover how SentinelHunter can help detect, review, and report.</h2>
+        </div>
+        <?= render_button_group([
+            ['label' => 'Get Started', 'href' => '/pilot-review.php', 'variant' => 'primary'],
+            ['label' => 'Request a Demo', 'href' => '/contact.php', 'variant' => 'secondary'],
+        ], 'button-row') ?>
+    </div>
 </section>
 <?php
 render_footer();

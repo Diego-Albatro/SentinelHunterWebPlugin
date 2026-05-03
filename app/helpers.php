@@ -115,7 +115,7 @@ function nav_link(string $href, string $label, string $page): string
 {
     $active = current_page() === $page ? ' aria-current="page"' : '';
 
-    return '<a href="' . e(site_url($href)) . '"' . $active . '>' . e($label) . '</a>';
+    return '<a class="nav-link" href="' . e(site_url($href)) . '"' . $active . '>' . e($label) . '</a>';
 }
 
 function link_url(string $href): string
@@ -138,7 +138,8 @@ function render_button(array $button, string $extraClass = ''): string
     $label = (string)($button['label'] ?? 'Learn More');
     $href = (string)($button['href'] ?? '/index.php');
     $variant = preg_replace('/[^a-z0-9_-]/i', '', (string)($button['variant'] ?? 'secondary'));
-    $class = trim('button button--' . ($variant !== '' ? $variant : 'secondary') . ' ' . $extraClass);
+    $variant = $variant !== '' ? $variant : 'secondary';
+    $class = trim('btn btn-' . $variant . ' button button--' . $variant . ' ' . $extraClass);
 
     return '<a class="' . e($class) . '" href="' . e(link_url($href)) . '">' . e($label) . '</a>';
 }
@@ -179,30 +180,31 @@ function render_header(string $title, string $description = ''): void
 </head>
 <body class="<?= e(theme_body_class()) ?>">
 <header class="site-header">
-    <a class="brand" href="<?= e(site_url('/index.php')) ?>" aria-label="<?= e($siteName) ?> home">
-        <span class="brand__mark" aria-hidden="true"></span>
-        <span><?= e($siteName) ?></span>
-    </a>
-    <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false">
-        <span></span>
-        <span></span>
-        <span></span>
-    </button>
-    <nav id="primary-nav" class="site-nav" aria-label="Primary navigation">
-        <?php foreach ($navigation as $item): ?>
-            <?php if (is_array($item)): ?>
-                <?= nav_link((string)($item['href'] ?? '#'), (string)($item['label'] ?? 'Link'), (string)($item['page'] ?? '')) ?>
+    <div class="container site-header__inner">
+        <a class="brand" href="<?= e(site_url('/index.php')) ?>" aria-label="<?= e($siteName) ?> home">
+            <span class="brand__mark" aria-hidden="true"></span>
+            <span><?= e($siteName) ?></span>
+        </a>
+        <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="Toggle navigation">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <nav id="primary-nav" class="site-nav" aria-label="Primary navigation">
+            <?php foreach ($navigation as $item): ?>
+                <?php if (is_array($item)): ?>
+                    <?= nav_link((string)($item['href'] ?? '#'), (string)($item['label'] ?? 'Link'), (string)($item['page'] ?? '')) ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <?php if (function_exists('is_logged_in') && is_logged_in()): ?>
+                <?= nav_link('/dashboard.php', 'Dashboard', 'dashboard.php') ?>
+                <?= nav_link('/logout.php', 'Logout', 'logout.php') ?>
+            <?php else: ?>
+                <?= nav_link('/login.php', 'Login', 'login.php') ?>
             <?php endif; ?>
-        <?php endforeach; ?>
-        <?php if (function_exists('is_logged_in') && is_logged_in()): ?>
-            <?= nav_link('/dashboard.php', 'Dashboard', 'dashboard.php') ?>
-            <?= nav_link('/logout.php', 'Logout', 'logout.php') ?>
-        <?php else: ?>
-            <?= nav_link('/login.php', 'Login', 'login.php') ?>
-            <?= nav_link('/register.php', 'Register', 'register.php') ?>
-        <?php endif; ?>
-        <a class="site-nav__cta" href="<?= e(site_url('/pilot-review.php')) ?>">Start Pilot</a>
-    </nav>
+            <a class="btn btn-primary site-nav__cta" href="<?= e(site_url('/pilot-review.php')) ?>">Get Started</a>
+        </nav>
+    </div>
 </header>
 <main class="site-main">
     <?php
@@ -210,13 +212,46 @@ function render_header(string $title, string $description = ''): void
 
 function render_footer(): void
 {
+    $siteName = (string)(site_content()['site']['name'] ?? 'SentinelHunter');
     ?>
 </main>
 <footer class="site-footer">
-    <p>&copy; <?= e((string)date('Y')) ?> <?= e((string)(site_content()['site']['name'] ?? 'SentinelHunter')) ?>. Authorized security review only.</p>
-    <div class="footer-links">
-        <a href="<?= e(site_url('/docs.php')) ?>">Docs</a>
-        <a href="<?= e(site_url('/contact.php')) ?>">Contact</a>
+    <div class="container footer-grid">
+        <div class="footer-brand">
+            <a class="brand" href="<?= e(site_url('/index.php')) ?>">
+                <span class="brand__mark" aria-hidden="true"></span>
+                <span><?= e($siteName) ?></span>
+            </a>
+            <p>License-backed security scanner, authorized pilot security review, and client-ready vulnerability reporting.</p>
+        </div>
+        <div>
+            <h3>Platform</h3>
+            <a href="<?= e(site_url('/product.php')) ?>">Product</a>
+            <a href="<?= e(site_url('/pricing.php')) ?>">Pricing</a>
+            <a href="<?= e(site_url('/pilot-review.php')) ?>">Pilot Review</a>
+        </div>
+        <div>
+            <h3>Resources</h3>
+            <a href="<?= e(site_url('/docs.php')) ?>">Docs</a>
+            <a href="<?= e(site_url('/contact.php')) ?>">Support</a>
+            <a href="<?= e(site_url('/login.php')) ?>">License Portal</a>
+        </div>
+        <div>
+            <h3>Company</h3>
+            <a href="<?= e(site_url('/contact.php')) ?>">Contact</a>
+            <a href="<?= e(site_url('/pilot-review.php')) ?>">Request Review</a>
+            <a href="<?= e(site_url('/docs.php')) ?>">Security Notes</a>
+        </div>
+        <div>
+            <h3>Legal</h3>
+            <a href="<?= e(site_url('/docs.php')) ?>">Authorized Use</a>
+            <a href="<?= e(site_url('/docs.php')) ?>">Privacy</a>
+            <a href="<?= e(site_url('/docs.php')) ?>">Terms</a>
+        </div>
+    </div>
+    <div class="container footer-bottom">
+        <span>&copy; <?= e((string)date('Y')) ?> <?= e($siteName) ?>. Authorized security review only.</span>
+        <span class="status-dot">System Status: Operational</span>
     </div>
 </footer>
 </body>

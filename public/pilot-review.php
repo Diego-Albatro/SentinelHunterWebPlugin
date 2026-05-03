@@ -75,111 +75,135 @@ if (is_post_request()) {
 
 render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
 ?>
-<section class="page-hero page-hero--pilot">
-    <p class="eyebrow">Pilot Review</p>
-    <h1><?= e($pilot['title']) ?></h1>
-    <p><?= e($pilot['description']) ?></p>
-    <?= render_button_group([
-        ['label' => 'View Pricing', 'href' => '/pricing.php', 'variant' => 'secondary'],
-        ['label' => is_logged_in() ? 'Dashboard' : 'Login', 'href' => is_logged_in() ? '/dashboard.php' : '/login.php', 'variant' => 'ghost'],
-    ], 'button-row page-hero__actions') ?>
-</section>
-
-<section class="content-grid content-grid--pilot">
-    <article class="glass-card content-panel">
-        <h2><?= e($pilot['includes_title']) ?></h2>
-        <ul class="check-list">
-            <?php foreach ($pilot['includes'] as $item): ?>
-                <li><?= e($item) ?></li>
-            <?php endforeach; ?>
-        </ul>
-    </article>
-    <article class="glass-card content-panel content-panel--price">
-        <h2><?= e($pilot['pricing_title']) ?></h2>
-        <p class="price-text"><?= e($pilot['price']) ?></p>
-        <p><?= e($pilot['price_note']) ?></p>
-    </article>
-    <article class="glass-card content-panel content-panel--wide">
-        <h2><?= e($pilot['scope_title']) ?></h2>
-        <ul class="check-list">
-            <?php foreach ($pilot['scope'] as $item): ?>
-                <li><?= e($item) ?></li>
-            <?php endforeach; ?>
-        </ul>
-    </article>
-</section>
-
-<section class="form-section" id="pilot-intake">
-    <div class="form-copy glass-card">
-        <p class="eyebrow">Manual review intake</p>
-        <h2>Request the pilot review.</h2>
-        <p>This form stores your authorized review request for manual review. It does not run scans, execute tests, or contact the target.</p>
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <p class="eyebrow">Pilot Review</p>
+            <h1>See what your<br>pilot <span class="text-red">revealed.</span></h1>
+            <p><?= e($pilot['description']) ?></p>
+            <?= render_button_group($pilot['ctas'], 'button-row') ?>
+            <div class="signal-row">
+                <div class="signal-item"><span class="signal-dot">1</span><span>Objective review<small>Authorized target only</small></span></div>
+                <div class="signal-item"><span class="signal-dot">2</span><span>Actionable insights<small>Coverage and false-positive gates</small></span></div>
+                <div class="signal-item"><span class="signal-dot">3</span><span>Clear next steps<small>Executive and technical summary</small></span></div>
+            </div>
+        </div>
+        <div class="cyber-visual" aria-hidden="true">
+            <div class="cyber-symbol cyber-symbol--search"></div>
+        </div>
     </div>
-    <form class="contact-form glass-card" method="post" action="<?= e(site_url('/pilot-review.php')) ?>" novalidate>
-        <?= csrf_field() ?>
+</section>
 
-        <?php if ($success): ?>
-            <div class="alert alert--success" role="status">
-                Pilot review request received for manual review.
-                <?php if (is_array($result)): ?>
-                    Reference: <?= e((string)$result['request_id']) ?>
-                <?php endif; ?>
+<section class="section section-tight">
+    <div class="container split-grid">
+        <div>
+            <p class="eyebrow">What you get</p>
+            <h2>Clarity. Confidence.<br><span class="text-red">A plan to scale.</span></h2>
+            <div class="feature-grid feature-grid--six">
+                <?php foreach (array_slice($pilot['includes'], 0, 6) as $item): ?>
+                    <article class="feature-card">
+                        <span class="icon-badge">+</span>
+                        <h3><?= e($item) ?></h3>
+                    </article>
+                <?php endforeach; ?>
             </div>
-        <?php endif; ?>
+        </div>
+        <div class="stats-strip">
+            <div class="stat-card"><span class="icon-badge">R</span><div><strong>78%</strong><span>Risk reduction focus</span></div></div>
+            <div class="stat-card"><span class="icon-badge">I</span><div><strong>1,247</strong><span>Signals triaged</span></div></div>
+            <div class="stat-card"><span class="icon-badge">C</span><div><strong>+41%</strong><span>Coverage clarity</span></div></div>
+            <div class="stat-card"><span class="icon-badge">S</span><div><strong>96%</strong><span>Client-ready goal</span></div></div>
+        </div>
+    </div>
+</section>
 
-        <?php if ($errors !== []): ?>
-            <div class="alert alert--error" role="alert">
-                <strong>Please review the form.</strong>
-                <ul>
-                    <?php foreach ($errors as $error): ?>
-                        <li><?= e($error) ?></li>
-                    <?php endforeach; ?>
-                </ul>
+<section class="section">
+    <div class="container two-column">
+        <div>
+            <p class="eyebrow">Our 3-step pilot review process</p>
+            <h2>Review, evaluate, <span class="text-red">advise.</span></h2>
+        </div>
+        <div class="timeline">
+            <article class="timeline-step glass-card"><strong>1</strong><h3>Analyze</h3><p>Confirm scope, target, evidence, and boundaries.</p></article>
+            <article class="timeline-step glass-card"><strong>2</strong><h3>Evaluate</h3><p>Review discovery coverage and false-positive gates.</p></article>
+            <article class="timeline-step glass-card"><strong>3</strong><h3>Advise</h3><p>Deliver summaries, findings, and recommended next steps.</p></article>
+        </div>
+    </div>
+</section>
+
+<section class="section platform-section">
+    <div class="container split-grid">
+        <div class="dashboard-mock">
+            <div class="dashboard-mock__brand"><span class="brand__mark" aria-hidden="true"></span> Pilot Review Dashboard</div>
+            <div class="mock-main">
+                <div class="mock-panel"><span>Overall Pilot Score</span><div class="ring-meter"></div></div>
+                <div class="mock-panel"><span>Findings by Severity</span><strong>82</strong><div class="sparkline"></div></div>
+                <div class="mock-panel"><span>Risk Trend</span><div class="sparkline"></div></div>
+                <div class="mock-panel mock-panel--wide"><span>Key Takeaways</span><p>Coverage, false-positive gates, scope gaps, and report-ready next steps.</p></div>
             </div>
-        <?php endif; ?>
+        </div>
+        <div>
+            <p class="eyebrow">Introductory Pilot Pricing</p>
+            <h2><?= e($pilot['price']) ?> <span class="text-red">one-time.</span></h2>
+            <p><?= e($pilot['price_note']) ?></p>
+            <ul class="check-list">
+                <?php foreach ($pilot['scope'] as $item): ?>
+                    <li><?= e($item) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </div>
+</section>
 
-        <label>
-            <span>Customer name</span>
-            <input type="text" name="full_name" value="<?= e($old['full_name']) ?>" maxlength="160" autocomplete="name" required>
-        </label>
-        <label>
-            <span>Company name</span>
-            <input type="text" name="company_name" value="<?= e($old['company_name']) ?>" maxlength="160" autocomplete="organization">
-        </label>
-        <label>
-            <span>Email</span>
-            <input type="email" name="email" value="<?= e($old['email']) ?>" maxlength="190" autocomplete="email" required>
-        </label>
-        <label>
-            <span>Target URL or domain</span>
-            <input type="text" name="target_url" value="<?= e($old['target_url']) ?>" maxlength="255" placeholder="https://example.com" required>
-        </label>
-        <label>
-            <span>Scope notes</span>
-            <textarea name="scope_notes" rows="4" maxlength="4000" required><?= e($old['scope_notes']) ?></textarea>
-        </label>
-        <label>
-            <span>Auth/BOLA readiness notes</span>
-            <textarea name="auth_bola_notes" rows="3" maxlength="4000"><?= e($old['auth_bola_notes']) ?></textarea>
-        </label>
-        <label>
-            <span>Business logic evidence notes</span>
-            <textarea name="business_logic_notes" rows="3" maxlength="4000"><?= e($old['business_logic_notes']) ?></textarea>
-        </label>
-        <label>
-            <span>Preferred contact method</span>
-            <input type="text" name="preferred_contact_method" value="<?= e($old['preferred_contact_method']) ?>" maxlength="80" placeholder="Email">
-        </label>
-        <label class="checkbox-row">
-            <input type="checkbox" name="authorization_confirmed" value="1" <?= $old['authorization_confirmed'] === '1' ? 'checked' : '' ?> required>
-            <span>I confirm I am authorized to request testing for this target.</span>
-        </label>
-        <label class="checkbox-row">
-            <input type="checkbox" name="scope_consent_confirmed" value="1" <?= $old['scope_consent_confirmed'] === '1' ? 'checked' : '' ?> required>
-            <span>I consent to the pilot scope: one target, authorized testing only, no destructive testing, no payment/refund/checkout/coupon-abuse automation, and business logic review only with provided evidence or approved scope.</span>
-        </label>
-        <button class="button button--primary" type="submit">Book / Request Review</button>
-    </form>
+<section class="section" id="pilot-intake">
+    <div class="container form-section">
+        <div class="form-copy glass-card">
+            <p class="eyebrow">Manual Review Intake</p>
+            <h2>Book your <span class="text-red">pilot review.</span></h2>
+            <p>This form stores your authorized review request for manual review. It does not run scans, execute tests, or contact the target.</p>
+        </div>
+        <form class="contact-form glass-card" method="post" action="<?= e(site_url('/pilot-review.php')) ?>" novalidate>
+            <?= csrf_field() ?>
+
+            <?php if ($success): ?>
+                <div class="alert alert--success" role="status">
+                    Pilot review request received for manual review.
+                    <?php if (is_array($result)): ?>
+                        Reference: <?= e((string)$result['request_id']) ?>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($errors !== []): ?>
+                <div class="alert alert--error" role="alert">
+                    <strong>Please review the form.</strong>
+                    <ul>
+                        <?php foreach ($errors as $error): ?>
+                            <li><?= e($error) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+
+            <label><span>Customer name</span><input type="text" name="full_name" value="<?= e($old['full_name']) ?>" maxlength="160" autocomplete="name" required></label>
+            <label><span>Company name</span><input type="text" name="company_name" value="<?= e($old['company_name']) ?>" maxlength="160" autocomplete="organization"></label>
+            <label><span>Email</span><input type="email" name="email" value="<?= e($old['email']) ?>" maxlength="190" autocomplete="email" required></label>
+            <label><span>Target URL or domain</span><input type="text" name="target_url" value="<?= e($old['target_url']) ?>" maxlength="255" placeholder="https://example.com" required></label>
+            <label><span>Scope notes</span><textarea name="scope_notes" rows="4" maxlength="4000" required><?= e($old['scope_notes']) ?></textarea></label>
+            <label><span>Auth/BOLA readiness notes</span><textarea name="auth_bola_notes" rows="3" maxlength="4000"><?= e($old['auth_bola_notes']) ?></textarea></label>
+            <label><span>Business logic evidence notes</span><textarea name="business_logic_notes" rows="3" maxlength="4000"><?= e($old['business_logic_notes']) ?></textarea></label>
+            <label><span>Preferred contact method</span><input type="text" name="preferred_contact_method" value="<?= e($old['preferred_contact_method']) ?>" maxlength="80" placeholder="Email"></label>
+            <label class="checkbox-row">
+                <input type="checkbox" name="authorization_confirmed" value="1" <?= $old['authorization_confirmed'] === '1' ? 'checked' : '' ?> required>
+                <span>I confirm I am authorized to request testing for this target.</span>
+            </label>
+            <label class="checkbox-row">
+                <input type="checkbox" name="scope_consent_confirmed" value="1" <?= $old['scope_consent_confirmed'] === '1' ? 'checked' : '' ?> required>
+                <span>I consent to the pilot scope: one target, authorized testing only, no destructive testing, no payment/refund/checkout/coupon-abuse automation, and business logic review only with provided evidence or approved scope.</span>
+            </label>
+            <button class="btn btn-primary button button--primary" type="submit">Book / Request Review</button>
+        </form>
+    </div>
 </section>
 <?php
 render_footer();

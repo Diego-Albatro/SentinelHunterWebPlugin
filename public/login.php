@@ -49,15 +49,17 @@ if (is_post_request()) {
 
 render_header('Login', 'Login to SentinelHunter.');
 ?>
-<section class="page-hero">
-    <p class="eyebrow">Customer login</p>
-    <h1>Access your SentinelHunter dashboard.</h1>
-    <p>Track pilot review requests and manual-review order status.</p>
-</section>
-
-<section class="auth-shell">
+<section class="auth-page">
+    <div class="container auth-intro">
+        <h1>Welcome Back</h1>
+        <p>Secure access to your SentinelHunter account. Protect. Monitor. <span class="text-red">Respond.</span></p>
+    </div>
+    <div class="auth-shell">
     <form class="contact-form glass-card auth-card" method="post" action="<?= e(site_url('/login.php')) ?>" novalidate>
         <?= csrf_field() ?>
+        <span class="icon-badge auth-card__mark" aria-hidden="true">S</span>
+        <h2>Sign in to your account</h2>
+        <p class="form-note">Enter your credentials to continue</p>
         <?php if ($registered): ?>
             <div class="alert alert--success" role="status">Registration complete. You can log in now.</div>
         <?php endif; ?>
@@ -76,15 +78,21 @@ render_header('Login', 'Login to SentinelHunter.');
         <?php endif; ?>
         <label>
             <span>Email</span>
-            <input type="email" name="email" value="<?= e($email) ?>" maxlength="190" autocomplete="email" required>
+            <input type="email" name="email" value="<?= e($email) ?>" maxlength="190" autocomplete="email" placeholder="you@example.com" required>
         </label>
         <label>
             <span>Password</span>
-            <input type="password" name="password" autocomplete="current-password" required>
+            <input type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
         </label>
-        <button class="button button--primary" type="submit">Login</button>
-        <p class="form-note">Need an account? <a href="<?= e(site_url('/register.php')) ?>">Register</a></p>
+        <button class="btn btn-primary button button--primary" type="submit">Sign In</button>
+        <button class="btn btn-secondary" type="button" disabled aria-disabled="true">Google sign-in coming soon</button>
+        <p class="form-note">Don't have an account? <a href="<?= e(site_url('/register.php')) ?>">Register</a></p>
     </form>
+    </div>
+
+    <div class="container logo-row">
+        <span>AlphaTech</span><span>NetSphere</span><span>DataFort</span><span>CyberSafe</span><span>SecurePro</span><span>CloudVertex</span>
+    </div>
 </section>
 <?php
 render_footer();

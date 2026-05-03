@@ -18,21 +18,34 @@ try {
 
 render_header('Dashboard', 'SentinelHunter customer dashboard.');
 ?>
-<section class="page-hero">
-    <p class="eyebrow">Customer dashboard</p>
-    <h1>Welcome, <?= e($user['full_name']) ?>.</h1>
-    <p><?= e($user['email']) ?></p>
-    <?= render_button_group([
-        ['label' => 'Start Pilot Review', 'href' => '/pilot-review.php', 'variant' => 'primary'],
-        ['label' => 'View Pricing', 'href' => '/pricing.php', 'variant' => 'secondary'],
-    ], 'button-row page-hero__actions') ?>
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <p class="eyebrow">Customer dashboard</p>
+            <h1>Welcome, <?= e($user['full_name']) ?>.</h1>
+            <p><?= e($user['email']) ?></p>
+            <?= render_button_group([
+                ['label' => 'Start Pilot Review', 'href' => '/pilot-review.php', 'variant' => 'primary'],
+                ['label' => 'View Pricing', 'href' => '/pricing.php', 'variant' => 'secondary'],
+            ], 'button-row') ?>
+        </div>
+        <div class="dashboard-mock">
+            <div class="dashboard-mock__brand"><span class="brand__mark" aria-hidden="true"></span> Customer Portal</div>
+            <div class="mock-main">
+                <div class="mock-panel"><span>Pilot Requests</span><strong><?= e((string)count($summary['pilot_requests'])) ?></strong></div>
+                <div class="mock-panel"><span>Orders</span><strong><?= e((string)count($summary['orders'])) ?></strong></div>
+                <div class="mock-panel"><span>Status</span><p>Manual review workflow</p></div>
+            </div>
+        </div>
+    </div>
 </section>
 
 <?php if ($dashboardError !== ''): ?>
-    <div class="alert alert--error" role="alert"><?= e($dashboardError) ?></div>
+    <div class="container"><div class="alert alert--error" role="alert"><?= e($dashboardError) ?></div></div>
 <?php endif; ?>
 
-<section class="dashboard-grid">
+<section class="section section-tight">
+<div class="container dashboard-grid">
     <article class="glass-card dashboard-card">
         <h2>Pilot review requests</h2>
         <?php if ($summary['pilot_requests'] === []): ?>
@@ -66,6 +79,7 @@ render_header('Dashboard', 'SentinelHunter customer dashboard.');
             </div>
         <?php endif; ?>
     </article>
+</div>
 </section>
 <?php
 render_footer();

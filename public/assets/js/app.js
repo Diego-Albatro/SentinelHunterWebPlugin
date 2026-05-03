@@ -37,4 +37,15 @@
         button.addEventListener('pointerup', () => button.classList.remove('is-pressed'));
         button.addEventListener('pointerleave', () => button.classList.remove('is-pressed'));
     });
+
+    document.querySelectorAll('[data-accordion] .faq-question').forEach((button) => {
+        button.addEventListener('click', () => {
+            const item = button.closest('.faq-item');
+            if (!item) {
+                return;
+            }
+
+            item.classList.toggle('is-open');
+        });
+    });
 })();
