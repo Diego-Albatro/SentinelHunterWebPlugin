@@ -4,6 +4,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/bootstrap.php';
 
 $contact = site_content()['contact'];
+$contactHeroSection = editable_section('contact', 'hero');
+$contactHeroImage = render_editable_section_image($contactHeroSection, 'cms-section-image cms-section-image--hero');
+$contactHeadlineLines = function_exists('site_editor_headline_lines')
+    ? site_editor_headline_lines((string)($contact['headline'] ?? "Talk to a Security Expert. We're listening."), ['Talk to a Security Expert.', "We're listening."])
+    : ['Talk to a Security Expert.', "We're listening."];
 $errors = [];
 $success = false;
 $old = [
@@ -85,11 +90,11 @@ render_header('Contact', 'Contact SentinelHunter.');
 <section class="hero">
     <div class="container contact-layout">
         <div class="cyber-visual" aria-hidden="true">
-            <div class="cyber-symbol cyber-symbol--headset"></div>
+            <?= $contactHeroImage !== '' ? $contactHeroImage : '<div class="cyber-symbol cyber-symbol--headset"></div>' ?>
         </div>
         <div class="hero-copy">
             <p class="eyebrow"><?= e($contact['eyebrow']) ?></p>
-            <h1>Talk to a Security Expert.<br><span class="text-red">We're listening.</span></h1>
+            <h1><?= e($contactHeadlineLines[0] ?? 'Talk to a Security Expert.') ?><br><span class="text-red"><?= e($contactHeadlineLines[1] ?? "We're listening.") ?></span></h1>
             <p><?= e($contact['subtitle']) ?></p>
             <div class="contact-signals">
                 <?php foreach ($contact['signals'] as $signal): ?>

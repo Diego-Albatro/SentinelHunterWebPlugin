@@ -1,0 +1,13 @@
+Options -Indexes
+
+<FilesMatch "\.(php|php[0-9]?|phtml|phar|cgi|pl|py|rb|asp|aspx|jsp|sh|bat|cmd|exe|com|dll|js|html|htm)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+
+AddType image/jpeg .jpg .jpeg
+AddType image/png .png
+AddType image/webp .webp

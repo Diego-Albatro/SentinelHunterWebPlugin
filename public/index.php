@@ -7,6 +7,8 @@ $content = site_content();
 $hero = $content['hero'];
 $product = $content['product'];
 $pilot = $content['pilot_offer'];
+$homeHeroSection = editable_section('home', 'hero');
+$homeHeroImage = render_editable_section_image($homeHeroSection, 'cms-section-image cms-section-image--hero');
 
 render_header('Home', (string)$content['site']['tagline']);
 ?>
@@ -32,7 +34,7 @@ render_header('Home', (string)$content['site']['tagline']);
         </div>
 
         <div class="cyber-visual" aria-hidden="true">
-            <div class="cyber-symbol cyber-symbol--lock"></div>
+            <?= $homeHeroImage !== '' ? $homeHeroImage : '<div class="cyber-symbol cyber-symbol--lock"></div>' ?>
         </div>
     </div>
 </section>

@@ -8,6 +8,9 @@ require_login();
 $user = current_user();
 $summary = ['orders' => [], 'pilot_requests' => []];
 $dashboardError = '';
+$dashboardHero = editable_section('dashboard', 'hero');
+$dashboardEyebrow = (string)editable_section_value($dashboardHero, 'eyebrow', 'Customer dashboard');
+$dashboardSubtitle = (string)editable_section_value($dashboardHero, 'subtitle', (string)$user['email']);
 
 try {
     $summary = customer_dashboard_summary((int)$user['id']);
@@ -21,9 +24,10 @@ render_header('Dashboard', 'SentinelHunter customer dashboard.');
 <section class="hero">
     <div class="container hero-grid">
         <div class="hero-copy">
-            <p class="eyebrow">Customer dashboard</p>
+            <p class="eyebrow"><?= e($dashboardEyebrow) ?></p>
             <h1>Welcome, <?= e($user['full_name']) ?>.</h1>
-            <p><?= e($user['email']) ?></p>
+            <p><?= e($dashboardSubtitle) ?></p>
+            <p class="form-note"><?= e($user['email']) ?></p>
             <?= render_button_group([
                 ['label' => 'Start Pilot Review', 'href' => '/pilot-review.php', 'variant' => 'primary'],
                 ['label' => 'View Pricing', 'href' => '/pricing.php', 'variant' => 'secondary'],

@@ -5,6 +5,11 @@ require_once __DIR__ . '/../app/bootstrap.php';
 
 $content = site_content();
 $docs = $content['docs'];
+$docsHeroSection = editable_section('docs', 'hero');
+$docsHeroImage = render_editable_section_image($docsHeroSection, 'cms-section-image cms-section-image--hero');
+$docsHeadlineLines = function_exists('site_editor_headline_lines')
+    ? site_editor_headline_lines((string)($docs['headline'] ?? 'Documentation & Developer Guides. Build. Integrate. Secure.'), ['Documentation & Developer Guides.', 'Build. Integrate. Secure.'])
+    : ['Documentation & Developer Guides.', 'Build. Integrate. Secure.'];
 
 render_header('Docs', 'SentinelHunter setup and security documentation overview.');
 ?>
@@ -12,7 +17,7 @@ render_header('Docs', 'SentinelHunter setup and security documentation overview.
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow"><?= e($docs['eyebrow']) ?></p>
-            <h1>Documentation &<br>Developer Guides.<br><span class="text-red">Build. Integrate. Secure.</span></h1>
+            <h1><?= e($docsHeadlineLines[0] ?? 'Documentation & Developer Guides.') ?><br><span class="text-red"><?= e($docsHeadlineLines[1] ?? 'Build. Integrate. Secure.') ?></span></h1>
             <p><?= e($docs['subtitle']) ?></p>
             <div class="search-box" role="search" aria-label="Documentation search preview">
                 <span>Search documentation...</span>
@@ -20,7 +25,7 @@ render_header('Docs', 'SentinelHunter setup and security documentation overview.
             </div>
         </div>
         <div class="cyber-visual" aria-hidden="true">
-            <div class="cyber-symbol cyber-symbol--lock"></div>
+            <?= $docsHeroImage !== '' ? $docsHeroImage : '<div class="cyber-symbol cyber-symbol--lock"></div>' ?>
         </div>
     </div>
 </section>

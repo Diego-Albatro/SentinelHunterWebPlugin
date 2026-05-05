@@ -13,6 +13,13 @@ function site_content(): array
     if ($content === null) {
         $loaded = require __DIR__ . '/site_content.php';
         $content = is_array($loaded) ? $loaded : [];
+
+        if (!defined('SITE_EDITOR_DISABLE_DB') && is_file(__DIR__ . '/site_editor.php')) {
+            require_once __DIR__ . '/site_editor.php';
+            if (function_exists('site_editor_public_content')) {
+                $content = site_editor_public_content($content);
+            }
+        }
     }
 
     return $content;
@@ -25,9 +32,83 @@ function site_theme(): array
     if ($theme === null) {
         $loaded = require __DIR__ . '/theme.php';
         $theme = is_array($loaded) ? $loaded : [];
+
+        if (!defined('SITE_EDITOR_DISABLE_DB') && is_file(__DIR__ . '/site_editor.php')) {
+            require_once __DIR__ . '/site_editor.php';
+            if (function_exists('site_editor_public_theme')) {
+                $theme = site_editor_public_theme($theme);
+            }
+        }
     }
 
     return $theme;
+}
+
+function editable_section(string $pageSlug, string $sectionKey): ?array
+{
+    if (defined('SITE_EDITOR_DISABLE_DB') || !is_file(__DIR__ . '/site_editor.php')) {
+        return null;
+    }
+
+    require_once __DIR__ . '/site_editor.php';
+
+    return function_exists('cms_get_section') ? cms_get_section($pageSlug, $sectionKey) : null;
+}
+
+function editable_section_value(?array $section, string $key, mixed $fallback): mixed
+{
+    if (!is_file(__DIR__ . '/site_editor.php')) {
+        return $fallback;
+    }
+
+    require_once __DIR__ . '/site_editor.php';
+
+    return function_exists('cms_section_value') ? cms_section_value($section, $key, $fallback) : $fallback;
+}
+
+function render_editable_section_image(?array $section, string $class = 'cms-section-image'): string
+{
+    if ($section === null) {
+        return '';
+    }
+
+    $path = trim((string)($section['image_path'] ?? ''));
+    if ($path === '') {
+        $path = trim((string)($section['background_image'] ?? ''));
+    }
+
+    if ($path === '') {
+        return '';
+    }
+
+    if (is_file(__DIR__ . '/site_editor.php')) {
+        require_once __DIR__ . '/site_editor.php';
+        if (function_exists('site_editor_normalize_public_media_path')) {
+            $path = site_editor_normalize_public_media_path($path);
+        }
+    }
+
+    if ($path === '') {
+        return '';
+    }
+
+    return '<img class="' . e($class) . '" src="' . e(asset_url($path)) . '" alt="">';
+}
+
+function current_public_page_slug(): string
+{
+    return match (current_page()) {
+        'index.php' => 'home',
+        'product.php' => 'product',
+        'pricing.php' => 'pricing',
+        'pilot-review.php' => 'pilot_review',
+        'docs.php' => 'docs',
+        'contact.php' => 'contact',
+        'login.php' => 'login',
+        'register.php' => 'register',
+        'dashboard.php' => 'dashboard',
+        default => '',
+    };
 }
 
 function theme_body_class(): string
@@ -167,6 +248,25 @@ function render_header(string $title, string $description = ''): void
     $navigation = $content['navigation'] ?? [];
     $fullTitle = $title === 'Home' ? $siteName : $title . ' | ' . $siteName;
     $description = $description !== '' ? $description : $tagline;
+
+    if (!defined('SITE_EDITOR_DISABLE_DB') && is_file(__DIR__ . '/site_editor.php')) {
+        require_once __DIR__ . '/site_editor.php';
+        $slug = current_public_page_slug();
+        $cmsPage = $slug !== '' && function_exists('cms_get_page_by_slug') ? cms_get_page_by_slug($slug) : null;
+        if (is_array($cmsPage)) {
+            $metaTitle = trim((string)($cmsPage['meta_title'] ?? ''));
+            $pageTitle = trim((string)($cmsPage['title'] ?? ''));
+            $metaDescription = trim((string)($cmsPage['meta_description'] ?? ''));
+            if ($metaTitle !== '') {
+                $fullTitle = $metaTitle;
+            } elseif ($pageTitle !== '') {
+                $fullTitle = $pageTitle === 'Home' ? $siteName : $pageTitle . ' | ' . $siteName;
+            }
+            if ($metaDescription !== '') {
+                $description = $metaDescription;
+            }
+        }
+    }
     ?>
 <!doctype html>
 <html lang="en">

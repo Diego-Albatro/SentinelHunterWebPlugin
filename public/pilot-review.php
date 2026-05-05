@@ -4,6 +4,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/bootstrap.php';
 
 $pilot = site_content()['pilot_offer'];
+$pilotHero = editable_section('pilot_review', 'hero');
+$pilotHeroImage = render_editable_section_image($pilotHero, 'cms-section-image cms-section-image--hero');
+$pilotHeadline = (string)editable_section_value($pilotHero, 'title', 'See what your pilot revealed.');
+$pilotHeadlineLines = function_exists('site_editor_headline_lines')
+    ? site_editor_headline_lines($pilotHeadline, ['See what your', 'pilot revealed.'])
+    : ['See what your', 'pilot revealed.'];
 $user = current_user();
 $errors = [];
 $success = false;
@@ -79,7 +85,7 @@ render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow">Pilot Review</p>
-            <h1>See what your<br>pilot <span class="text-red">revealed.</span></h1>
+            <h1><?= e($pilotHeadlineLines[0] ?? 'See what your') ?><br><span class="text-red"><?= e($pilotHeadlineLines[1] ?? 'pilot revealed.') ?></span></h1>
             <p><?= e($pilot['description']) ?></p>
             <?= render_button_group($pilot['ctas'], 'button-row') ?>
             <div class="signal-row">
@@ -89,7 +95,7 @@ render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
             </div>
         </div>
         <div class="cyber-visual" aria-hidden="true">
-            <div class="cyber-symbol cyber-symbol--search"></div>
+            <?= $pilotHeroImage !== '' ? $pilotHeroImage : '<div class="cyber-symbol cyber-symbol--search"></div>' ?>
         </div>
     </div>
 </section>

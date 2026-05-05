@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/bootstrap.php';
 
 $pricing = site_content()['pricing'];
+$pricingHeroSection = editable_section('pricing', 'hero');
+$pricingHeroImage = render_editable_section_image($pricingHeroSection, 'cms-section-image cms-section-image--hero');
 $dbPlans = active_plans();
 $cards = [];
 
@@ -21,6 +23,9 @@ if ($dbPlans !== []) {
 } else {
     $cards = $pricing['cards'];
 }
+$pricingHeadlineLines = function_exists('site_editor_headline_lines')
+    ? site_editor_headline_lines((string)($pricing['headline'] ?? 'Simple Pricing. Serious Security.'), ['Simple Pricing.', 'Serious Security.'])
+    : ['Simple Pricing.', 'Serious Security.'];
 
 render_header('Pricing', 'Introductory SentinelHunter security review pricing.');
 ?>
@@ -28,7 +33,7 @@ render_header('Pricing', 'Introductory SentinelHunter security review pricing.')
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow"><?= e($pricing['eyebrow']) ?></p>
-            <h1>Simple Pricing.<br><span class="text-red">Serious Security.</span></h1>
+            <h1><?= e($pricingHeadlineLines[0] ?? 'Simple Pricing.') ?><br><span class="text-red"><?= e($pricingHeadlineLines[1] ?? 'Serious Security.') ?></span></h1>
             <p><?= e($pricing['subtitle']) ?></p>
             <div class="signal-row">
                 <div class="signal-item"><span class="signal-dot">V</span><span>No hidden checkout<small>Manual review only</small></span></div>
@@ -36,7 +41,7 @@ render_header('Pricing', 'Introductory SentinelHunter security review pricing.')
             </div>
         </div>
         <div class="cyber-visual" aria-hidden="true">
-            <div class="cyber-symbol cyber-symbol--lock"></div>
+            <?= $pricingHeroImage !== '' ? $pricingHeroImage : '<div class="cyber-symbol cyber-symbol--lock"></div>' ?>
         </div>
     </div>
 </section>

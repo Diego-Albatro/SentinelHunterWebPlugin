@@ -5,6 +5,11 @@ require_once __DIR__ . '/../app/bootstrap.php';
 
 $content = site_content();
 $product = $content['product'];
+$productHeroSection = editable_section('product', 'hero');
+$productHeroImage = render_editable_section_image($productHeroSection, 'cms-section-image cms-section-image--hero');
+$productHeadlineLines = function_exists('site_editor_headline_lines')
+    ? site_editor_headline_lines((string)($product['headline'] ?? 'One Platform. Total Visibility.'), ['One Platform.', 'Total Visibility.'])
+    : ['One Platform.', 'Total Visibility.'];
 
 render_header('Product', 'SentinelHunter product overview.');
 ?>
@@ -12,7 +17,7 @@ render_header('Product', 'SentinelHunter product overview.');
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow"><?= e($product['eyebrow']) ?></p>
-            <h1>One Platform.<br><span class="text-red">Total Visibility.</span></h1>
+            <h1><?= e($productHeadlineLines[0] ?? 'One Platform.') ?><br><span class="text-red"><?= e($productHeadlineLines[1] ?? 'Total Visibility.') ?></span></h1>
             <p><?= e($product['subtitle']) ?></p>
             <?= render_button_group([
                 ['label' => 'Request a Demo', 'href' => '/contact.php', 'variant' => 'primary'],
@@ -25,6 +30,9 @@ render_header('Product', 'SentinelHunter product overview.');
             </div>
         </div>
         <div class="cyber-visual cyber-visual--dashboard">
+            <?php if ($productHeroImage !== ''): ?>
+                <?= $productHeroImage ?>
+            <?php else: ?>
             <div class="dashboard-mock">
                 <div class="dashboard-mock__brand"><span class="brand__mark" aria-hidden="true"></span> SentinelHunter</div>
                 <div class="dashboard-mock__body">
@@ -40,6 +48,7 @@ render_header('Product', 'SentinelHunter product overview.');
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
         </div>
     </div>
 </section>

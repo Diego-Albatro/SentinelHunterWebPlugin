@@ -27,6 +27,8 @@ function render_admin_header(string $title): void
         <?= admin_nav_link('/admin/customers.php', 'Customers', ['customers.php', 'customer_view.php']) ?>
         <?= admin_nav_link('/admin/orders.php', 'Orders', ['orders.php', 'order_view.php']) ?>
         <?= admin_nav_link('/admin/licenses.php', 'Licenses', ['licenses.php', 'license_create.php', 'license_view.php', 'license_activation_view.php']) ?>
+        <?= admin_nav_link('/admin/site-editor.php', 'Website Editor', ['site-editor.php', 'site-editor-page.php', 'site-editor-section.php']) ?>
+        <?= admin_nav_link('/admin/media.php', 'Media', ['media.php', 'media_upload.php']) ?>
         <?= admin_nav_link('/admin/pilot-requests.php', 'Pilot Requests', ['pilot-requests.php', 'pilot-request-view.php']) ?>
         <?= admin_nav_link('/admin/messages.php', 'Messages', ['messages.php', 'message_view.php']) ?>
         <?= admin_nav_link('/admin/audit-logs.php', 'Audit Logs', ['audit-logs.php', 'audit-log-view.php']) ?>

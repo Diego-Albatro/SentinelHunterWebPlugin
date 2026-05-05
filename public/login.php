@@ -11,6 +11,9 @@ $errors = [];
 $email = strtolower(trim((string)($_POST['email'] ?? '')));
 $registered = (string)($_GET['registered'] ?? '') === '1';
 $loggedOut = (string)($_GET['logged_out'] ?? '') === '1';
+$loginHero = editable_section('login', 'hero');
+$loginTitle = (string)editable_section_value($loginHero, 'title', 'Welcome Back');
+$loginSubtitle = (string)editable_section_value($loginHero, 'subtitle', 'Secure access to your SentinelHunter account. Protect. Monitor. Respond.');
 
 if (is_post_request()) {
     $password = (string)($_POST['password'] ?? '');
@@ -51,8 +54,8 @@ render_header('Login', 'Login to SentinelHunter.');
 ?>
 <section class="auth-page">
     <div class="container auth-intro">
-        <h1>Welcome Back</h1>
-        <p>Secure access to your SentinelHunter account. Protect. Monitor. <span class="text-red">Respond.</span></p>
+        <h1><?= e($loginTitle) ?></h1>
+        <p><?= e($loginSubtitle) ?></p>
     </div>
     <div class="auth-shell">
     <form class="contact-form glass-card auth-card" method="post" action="<?= e(site_url('/login.php')) ?>" novalidate>

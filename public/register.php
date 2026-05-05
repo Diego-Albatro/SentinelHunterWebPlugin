@@ -13,6 +13,9 @@ $old = [
     'company_name' => '',
     'email' => '',
 ];
+$registerHero = editable_section('register', 'hero');
+$registerTitle = (string)editable_section_value($registerHero, 'title', 'Create your account.');
+$registerSubtitle = (string)editable_section_value($registerHero, 'subtitle', 'Track pilot review requests, manual-review orders, and future license portal access.');
 
 if (is_post_request()) {
     $old = [
@@ -66,8 +69,8 @@ render_header('Register', 'Create a SentinelHunter customer account.');
 ?>
 <section class="auth-page">
     <div class="container auth-intro">
-        <h1>Create your <span class="text-red">account.</span></h1>
-        <p>Track pilot review requests, manual-review orders, and future license portal access.</p>
+        <h1><?= e($registerTitle) ?></h1>
+        <p><?= e($registerSubtitle) ?></p>
     </div>
     <div class="auth-shell">
     <form class="contact-form glass-card auth-card" method="post" action="<?= e(site_url('/register.php')) ?>" novalidate>

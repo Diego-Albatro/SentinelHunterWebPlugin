@@ -258,6 +258,37 @@ The deployment checklist is in:
 docs/deployment_checklist.md
 ```
 
+## CMS-1 Website Editor
+
+CMS-1 adds a small raw PHP + MySQL editor inside the existing admin panel. It edits page records, section records, button copy, JSON-backed cards/lists, theme setting records, and image media records.
+
+For an existing database, import:
+
+```bat
+F:\Xampp\mysql\bin\mysql.exe -u your_user -p your_database < database\phase_cms1_schema.sql
+```
+
+Then seed the default SentinelHunter page content:
+
+```bat
+F:\Xampp\php\php.exe scripts\cms1_seed_content.php
+F:\Xampp\php\php.exe scripts\cms1_smoke_test.php
+```
+
+The seed script preserves manual edits by default. Use `--update` only when you intentionally want to refresh seed-owned defaults.
+
+Admin URLs:
+
+```text
+/admin/site-editor.php
+/admin/site-editor-page.php?page=home
+/admin/site-editor-section.php?id=<section_id>
+/admin/media.php
+/admin/media_upload.php
+```
+
+Media uploads are admin-only and limited to JPG, JPEG, PNG, and WebP images up to 5MB. Uploaded files are stored as random filenames under `public/uploads/`, and `public/uploads/.htaccess` disables directory indexes and blocks script execution. See `docs/site_editor.md` for details.
+
 ## .env Setup
 
 Use `.env.example` as the template:
