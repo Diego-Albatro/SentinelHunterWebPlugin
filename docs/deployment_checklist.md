@@ -65,3 +65,13 @@
 - Confirm production errors do not show stack traces.
 - Confirm `.env`, `app/`, `database/`, `scripts/`, `.git`, SQL files, and docs are not web-accessible.
 - Confirm no scanner, GUI, EXE, CLI, Python, or payment code is deployed as part of this website phase.
+
+## CMS-8 Final Package
+
+- Run all CMS smoke tests from CMS-1 through CMS-7.
+- Run `scripts/cms8_final_qa.php`.
+- Build the package with `scripts/build_deploy_package.php`.
+- Review `DEPLOY_MANIFEST.json`.
+- Follow `docs/final_deployment_runbook.md`.
+- Use `docs/migration_order.md` for fresh or existing database updates.
+- Keep `docs/rollback_plan.md` available before upload.

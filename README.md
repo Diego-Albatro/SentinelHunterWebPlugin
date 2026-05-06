@@ -17,14 +17,16 @@ Secure raw PHP 8.2+ foundation for the SentinelHunter product website and future
 11. Run `scripts/phase5_smoke_test.php` from PHP CLI.
 12. Run `scripts/phase55_security_check.php` from PHP CLI.
 13. Review `docs/deployment_checklist.md`.
-14. Open the site through Apache/cPanel or the local PHP server command below.
+14. For CMS-enabled deployments, run `scripts/cms1_smoke_test.php` through `scripts/cms8_final_qa.php`.
+15. Build a safe upload package with `scripts/build_deploy_package.php`.
+16. Open the site through Apache/cPanel or the local PHP server command below.
 
 ## Local PHP Server
 
 From the project root:
 
 ```bash
-php -S 127.0.0.1:8000 -t public
+F:\php82_cli\php.exe -S 127.0.0.1:8000 -t public
 ```
 
 Then open:
@@ -130,13 +132,13 @@ Windows command prompt example:
 set SEED_ADMIN_EMAIL=admin@example.com
 set SEED_ADMIN_PASSWORD=ChangeThisPassword123!
 set SEED_ADMIN_NAME=SentinelHunter Admin
-F:\Xampp\php\php.exe scripts\seed_admin.php
+F:\php82_cli\php.exe scripts\seed_admin.php
 ```
 
 To rotate the password for an existing admin:
 
 ```bat
-F:\Xampp\php\php.exe scripts\seed_admin.php --update-password
+F:\php82_cli\php.exe scripts\seed_admin.php --update-password
 ```
 
 The seed script validates email, requires a password of at least 12 characters, hashes the password, and never prints the password.
@@ -197,7 +199,7 @@ These endpoints accept JSON only, return JSON only, rate-limit requests, audit s
 After importing schema and plan seed SQL:
 
 ```bat
-F:\Xampp\php\php.exe scripts\phase3_smoke_test.php
+F:\php82_cli\php.exe scripts\phase3_smoke_test.php
 ```
 
 The smoke test is read-only and checks required Phase 3 tables plus the active `pilot_review` plan.
@@ -207,7 +209,7 @@ The smoke test is read-only and checks required Phase 3 tables plus the active `
 After seeding at least one active admin:
 
 ```bat
-F:\Xampp\php\php.exe scripts\phase4a_smoke_test.php
+F:\php82_cli\php.exe scripts\phase4a_smoke_test.php
 ```
 
 The smoke test is read-only and checks required admin dashboard tables, admin helper loading, and that at least one active admin exists.
@@ -217,7 +219,7 @@ The smoke test is read-only and checks required admin dashboard tables, admin he
 After seeding at least one active admin:
 
 ```bat
-F:\Xampp\php\php.exe scripts\phase4b1_smoke_test.php
+F:\php82_cli\php.exe scripts\phase4b1_smoke_test.php
 ```
 
 The smoke test checks required admin management tables plus helper loading. It also exercises plan create/update/status behavior inside a rollback transaction, so no test plan is persisted.
@@ -227,7 +229,7 @@ The smoke test checks required admin management tables plus helper loading. It a
 After setting `LICENSE_HASH_SECRET` for production or using the local development fallback:
 
 ```bat
-F:\Xampp\php\php.exe scripts\phase4b2_smoke_test.php
+F:\php82_cli\php.exe scripts\phase4b2_smoke_test.php
 ```
 
 The smoke test checks license helper loading, key generation/hash behavior, and rollback-only license create/update/device reset behavior. It does not print raw generated license keys.
@@ -237,7 +239,7 @@ The smoke test checks license helper loading, key generation/hash behavior, and 
 After setting production secrets or using the local development fallback:
 
 ```bat
-F:\Xampp\php\php.exe scripts\phase5_smoke_test.php
+F:\php82_cli\php.exe scripts\phase5_smoke_test.php
 ```
 
 The smoke test checks required API tables, helper loading, secret availability, license hash lookup behavior, device hashing, activation/verify/deactivate rules, one-device enforcement, and response signing. It rolls back temporary license data and does not print raw license keys, device fingerprints, or secrets.
@@ -247,7 +249,7 @@ The smoke test checks required API tables, helper loading, secret availability, 
 Run:
 
 ```bat
-F:\Xampp\php\php.exe scripts\phase55_security_check.php
+F:\php82_cli\php.exe scripts\phase55_security_check.php
 ```
 
 The check verifies required files, helper loading, secret configuration behavior, private path protection references, security header configuration, critical database tables, active admin and plan records, license hashing, and response signing. It does not print secrets, password hashes, raw license keys, or raw device fingerprints.
@@ -271,8 +273,8 @@ F:\Xampp\mysql\bin\mysql.exe -u your_user -p your_database < database\phase_cms1
 Then seed the default SentinelHunter page content:
 
 ```bat
-F:\Xampp\php\php.exe scripts\cms1_seed_content.php
-F:\Xampp\php\php.exe scripts\cms1_smoke_test.php
+F:\php82_cli\php.exe scripts\cms1_seed_content.php
+F:\php82_cli\php.exe scripts\cms1_smoke_test.php
 ```
 
 The seed script preserves manual edits by default. Use `--update` only when you intentionally want to refresh seed-owned defaults.
