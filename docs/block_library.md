@@ -44,6 +44,7 @@ Rendering rules:
 - preview markers from CMS-3 still apply
 - theme variables from CMS-4 still apply
 - CMS-5 revision snapshots still occur before supported edits
+- CMS-7 media picker and usage detection can help find image paths used by block JSON
 
 ## Security Notes
 

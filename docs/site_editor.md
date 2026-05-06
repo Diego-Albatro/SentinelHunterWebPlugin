@@ -1,5 +1,7 @@
 # SentinelHunter Site Editor
 
+CMS-7 upgrades media management with searchable grids, metadata editing, soft archive/unarchive, usage detection, and safe replacement uploads. See `docs/media_manager.md`.
+
 CMS-1 adds a small raw PHP + MySQL website editor inside the existing SentinelHunter admin panel. It is not WordPress, Elementor, Laravel, React, or a drag-and-drop builder.
 
 ## What CMS-1 Edits

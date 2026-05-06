@@ -64,24 +64,31 @@ function admin_media_picker(string $name, string $label, ?string $value, array $
 {
     $value = (string)($value ?? '');
     ?>
-    <label>
-        <span><?= e($label) ?></span>
-        <input type="text" name="<?= e($name) ?>" value="<?= e($value) ?>" maxlength="500" placeholder="/uploads/pages/image.webp" data-media-path-input="<?= e($name) ?>">
-    </label>
-    <label>
-        <span><?= e($label) ?> picker</span>
-        <select data-media-picker="<?= e($name) ?>">
-            <option value="">Choose uploaded image...</option>
-            <?php foreach ($mediaAssets as $asset): ?>
-                <option value="<?= e($asset['file_path']) ?>" <?= $value === (string)$asset['file_path'] ? 'selected' : '' ?>>
-                    <?= e((string)($asset['category'] ?? 'misc')) ?> / <?= e((string)$asset['original_name']) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </label>
-    <?php if ($value !== ''): ?>
-        <div class="media-picker-preview"><img src="<?= e(asset_url($value)) ?>" alt=""></div>
-    <?php endif; ?>
+    <div class="media-picker-control">
+        <label>
+            <span><?= e($label) ?></span>
+            <input type="text" name="<?= e($name) ?>" value="<?= e($value) ?>" maxlength="500" placeholder="/uploads/pages/image.webp" data-media-path-input="<?= e($name) ?>">
+        </label>
+        <label>
+            <span><?= e($label) ?> picker</span>
+            <select data-media-picker="<?= e($name) ?>">
+                <option value="">Choose active uploaded image...</option>
+                <?php foreach ($mediaAssets as $asset): ?>
+                    <?php
+                    $title = trim((string)($asset['title'] ?? ''));
+                    $alt = trim((string)($asset['alt_text'] ?? ''));
+                    $labelText = trim(($title !== '' ? $title : (string)$asset['original_name']) . ' / ' . (string)($asset['category'] ?? 'misc') . ($alt !== '' ? ' / ' . $alt : ''));
+                    ?>
+                    <option value="<?= e($asset['file_path']) ?>" data-asset-url="<?= e(asset_url((string)$asset['file_path'])) ?>" <?= $value === (string)$asset['file_path'] ? 'selected' : '' ?>>
+                        <?= e($labelText) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <div class="media-picker-preview" data-media-picker-preview="<?= e($name) ?>" <?= $value === '' ? 'hidden' : '' ?>>
+            <img src="<?= e($value !== '' ? asset_url($value) : '') ?>" alt="">
+        </div>
+    </div>
     <?php
 }
 

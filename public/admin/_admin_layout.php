@@ -37,7 +37,7 @@ function render_admin_header(string $title): void
         <?= admin_nav_link('/admin/theme-builder.php', 'Theme Builder', ['theme-builder.php']) ?>
         <?= admin_nav_link('/admin/site-editor.php', 'Website Editor', ['site-editor.php', 'site-editor-page.php', 'site-editor-section.php']) ?>
         <?= admin_nav_link('/admin/site-revisions.php', 'Revisions', ['site-revisions.php', 'site-revision-view.php']) ?>
-        <?= admin_nav_link('/admin/media.php', 'Media', ['media.php', 'media_upload.php']) ?>
+        <?= admin_nav_link('/admin/media.php', 'Media', ['media.php', 'media_upload.php', 'media-edit.php', 'media-usage.php', 'media-replace.php']) ?>
         <?= admin_nav_link('/admin/pilot-requests.php', 'Pilot Requests', ['pilot-requests.php', 'pilot-request-view.php']) ?>
         <?= admin_nav_link('/admin/messages.php', 'Messages', ['messages.php', 'message_view.php']) ?>
         <?= admin_nav_link('/admin/audit-logs.php', 'Audit Logs', ['audit-logs.php', 'audit-log-view.php']) ?>

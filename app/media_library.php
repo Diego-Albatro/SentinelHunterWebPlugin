@@ -35,13 +35,43 @@ function media_normalize_category(string $category): string
     return in_array($category, media_allowed_categories(), true) ? $category : 'misc';
 }
 
-function media_assets_all(): array
+function media_library_column_exists(string $column): bool
+{
+    static $columns = [];
+    if (array_key_exists($column, $columns)) {
+        return $columns[$column];
+    }
+
+    try {
+        $stmt = db()->prepare(
+            "SELECT COUNT(*) AS column_count
+             FROM information_schema.columns
+             WHERE table_schema = DATABASE()
+               AND table_name = 'media_assets'
+               AND column_name = :column_name"
+        );
+        $stmt->execute([':column_name' => $column]);
+        $row = $stmt->fetch();
+        $columns[$column] = (int)($row['column_count'] ?? 0) > 0;
+    } catch (Throwable) {
+        $columns[$column] = false;
+    }
+
+    return $columns[$column];
+}
+
+function media_assets_all(bool $includeArchived = false): array
 {
     if (!cms_tables_available()) {
         return [];
     }
 
-    $stmt = db()->query('SELECT * FROM media_assets ORDER BY created_at DESC, id DESC');
+    $where = '';
+    if (!$includeArchived && media_library_column_exists('is_archived')) {
+        $where = ' WHERE is_archived = 0';
+    }
+
+    $stmt = db()->query('SELECT * FROM media_assets' . $where . ' ORDER BY created_at DESC, id DESC');
 
     return $stmt->fetchAll();
 }
@@ -68,18 +98,50 @@ function media_update_asset(int $id, array $input, int $adminId): array
 
     $category = media_normalize_category((string)($input['category'] ?? 'misc'));
     $altText = trim((string)($input['alt_text'] ?? ''));
+    $title = trim((string)($input['title'] ?? ''));
 
-    $stmt = db()->prepare(
-        'UPDATE media_assets
-         SET category = :category,
-             alt_text = :alt_text
-         WHERE id = :id'
-    );
-    $stmt->execute([
-        ':category' => $category,
-        ':alt_text' => $altText !== '' ? substr($altText, 0, 255) : null,
-        ':id' => $id,
-    ]);
+    if (media_library_column_exists('title') && media_library_column_exists('updated_at')) {
+        $stmt = db()->prepare(
+            'UPDATE media_assets
+             SET title = :title,
+                 category = :category,
+                 alt_text = :alt_text,
+                 updated_at = UTC_TIMESTAMP()
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            ':title' => $title !== '' ? substr($title, 0, 255) : null,
+            ':category' => $category,
+            ':alt_text' => $altText !== '' ? substr($altText, 0, 255) : null,
+            ':id' => $id,
+        ]);
+    } elseif (media_library_column_exists('title')) {
+        $stmt = db()->prepare(
+            'UPDATE media_assets
+             SET title = :title,
+                 category = :category,
+                 alt_text = :alt_text
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            ':title' => $title !== '' ? substr($title, 0, 255) : null,
+            ':category' => $category,
+            ':alt_text' => $altText !== '' ? substr($altText, 0, 255) : null,
+            ':id' => $id,
+        ]);
+    } else {
+        $stmt = db()->prepare(
+            'UPDATE media_assets
+             SET category = :category,
+                 alt_text = :alt_text
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            ':category' => $category,
+            ':alt_text' => $altText !== '' ? substr($altText, 0, 255) : null,
+            ':id' => $id,
+        ]);
+    }
 
     audit_log('cms.media_updated', ['media_id' => $id], 'admin', null, $adminId);
 

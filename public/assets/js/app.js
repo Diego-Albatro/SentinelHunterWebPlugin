@@ -56,6 +56,40 @@
             if (input) {
                 input.value = picker.value;
             }
+            const preview = document.querySelector(`[data-media-picker-preview="${targetName}"]`);
+            const image = preview ? preview.querySelector('img') : null;
+            if (preview && image) {
+                if (picker.value) {
+                    const selected = picker.options[picker.selectedIndex];
+                    image.setAttribute('src', selected ? selected.getAttribute('data-asset-url') || picker.value : picker.value);
+                    preview.hidden = false;
+                } else {
+                    image.removeAttribute('src');
+                    preview.hidden = true;
+                }
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-upload-preview-input]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const form = input.closest('form');
+            const preview = form ? form.querySelector('[data-upload-preview]') : null;
+            const image = preview ? preview.querySelector('img') : null;
+            const label = preview ? preview.querySelector('span') : null;
+            const file = input.files && input.files[0] ? input.files[0] : null;
+            if (!preview || !image || !label || !file) {
+                return;
+            }
+
+            label.textContent = file.name;
+            if (file.type && file.type.startsWith('image/')) {
+                image.src = URL.createObjectURL(file);
+                preview.hidden = false;
+            } else {
+                image.removeAttribute('src');
+                preview.hidden = true;
+            }
         });
     });
 
@@ -214,6 +248,26 @@
             } catch (_) {
                 button.textContent = 'Copy failed';
             }
+        });
+    });
+
+    document.querySelectorAll('[data-copy-text]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const text = button.getAttribute('data-copy-text') || '';
+            if (!text || !navigator.clipboard) {
+                return;
+            }
+
+            const original = button.textContent;
+            try {
+                await navigator.clipboard.writeText(text);
+                button.textContent = 'Copied';
+            } catch (_) {
+                button.textContent = 'Copy failed';
+            }
+            window.setTimeout(() => {
+                button.textContent = original;
+            }, 1400);
         });
     });
 

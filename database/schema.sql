@@ -279,6 +279,7 @@ CREATE TABLE IF NOT EXISTS site_revisions (
 CREATE TABLE IF NOT EXISTS media_assets (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     original_name VARCHAR(255) NOT NULL,
+    title VARCHAR(255) NULL,
     stored_name VARCHAR(255) NOT NULL,
     file_path VARCHAR(500) NOT NULL,
     mime_type VARCHAR(120) NOT NULL,
@@ -286,10 +287,15 @@ CREATE TABLE IF NOT EXISTS media_assets (
     category VARCHAR(80) NULL,
     alt_text VARCHAR(255) NULL,
     uploaded_by_admin_id BIGINT UNSIGNED NULL,
+    is_archived TINYINT(1) NOT NULL DEFAULT 0,
+    replaced_by_asset_id BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NULL,
     PRIMARY KEY (id),
     KEY idx_media_assets_category (category),
+    KEY idx_media_assets_archived (is_archived),
     KEY idx_media_assets_created_at (created_at),
+    KEY idx_media_assets_replaced_by (replaced_by_asset_id),
     KEY idx_media_assets_uploaded_by (uploaded_by_admin_id),
     CONSTRAINT fk_media_assets_uploaded_by_admin_id FOREIGN KEY (uploaded_by_admin_id) REFERENCES admins (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

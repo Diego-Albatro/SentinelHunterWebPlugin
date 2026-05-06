@@ -72,7 +72,7 @@ render_admin_header('Upload Media');
         <div class="admin-form-grid">
             <label>
                 <span>Image file</span>
-                <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+                <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required data-upload-preview-input>
             </label>
             <label>
                 <span>Category</span>
@@ -87,7 +87,11 @@ render_admin_header('Upload Media');
                 <input type="text" name="alt_text" value="<?= e($old['alt_text']) ?>" maxlength="255">
             </label>
         </div>
-        <p class="form-note">SVG, PHP, scripts, executables, and HTML files are not allowed in CMS-1.</p>
+        <div class="upload-preview" data-upload-preview hidden>
+            <img alt="">
+            <span></span>
+        </div>
+        <p class="form-note">SVG, PHP, scripts, executables, and HTML files are not allowed in the CMS media library.</p>
         <div class="admin-actions">
             <button class="button button--primary" type="submit">Upload Image</button>
             <a class="button button--ghost" href="<?= e(site_url('/admin/media.php')) ?>">Back to Media</a>
