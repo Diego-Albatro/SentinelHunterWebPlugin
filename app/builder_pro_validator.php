@@ -168,6 +168,7 @@ function builder_pro_validate_style_value(string $property, mixed $value): array
 
     return match ($rule) {
         'length' => builder_pro_is_safe_length($value) ? [] : ["style.{$property} must be a safe length."],
+        'length-or-auto' => builder_pro_is_safe_length_or_auto($value) ? [] : ["style.{$property} must be a safe length or auto."],
         'grid-template' => builder_pro_is_safe_grid_template($value) ? [] : ["style.{$property} must be a safe grid template."],
         'color' => builder_pro_is_safe_color($value) ? [] : ["style.{$property} must be a safe color."],
         'typography' => builder_pro_validate_typography($value, "style.{$property}"),
@@ -436,6 +437,11 @@ function builder_pro_is_safe_length(mixed $value): bool
     $value = trim($value);
 
     return $value === '0' || (bool)preg_match('/^-?\d{1,4}(?:\.\d{1,3})?(?:px|rem|em|%|vh|vw)$/', $value);
+}
+
+function builder_pro_is_safe_length_or_auto(mixed $value): bool
+{
+    return $value === 'auto' || builder_pro_is_safe_length($value);
 }
 
 function builder_pro_is_safe_grid_template(mixed $value): bool

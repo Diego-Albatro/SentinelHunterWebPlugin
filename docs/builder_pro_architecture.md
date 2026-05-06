@@ -2,7 +2,7 @@
 
 Builder-Pro-1 starts a new builder architecture for SentinelHunter. It does not reuse the CMS-9 visual builder as the foundation. CMS-1 through CMS-8 remain stable and unchanged.
 
-This phase only adds the data model, PHP schema helpers, validators, sample JSON, optional migration, and smoke tests. It does not build a new UI, renderer, drag/drop editor, or public-page replacement.
+Builder-Pro-1 only adds the data model, PHP schema helpers, validators, sample JSON, optional migration, and smoke tests. Builder-Pro-2 adds the standalone PHP renderer. Neither phase builds a new UI, drag/drop editor, or public-page replacement.
 
 ## Goals
 
@@ -21,6 +21,8 @@ This phase only adds the data model, PHP schema helpers, validators, sample JSON
 - `examples/builder_pro_sample_page.json` provides a nested sample page.
 - `database/phase_builder_pro1_schema.sql` provides an optional future `builder_pages` table.
 - `scripts/builder_pro1_smoke_test.php` verifies schema and validator behavior.
+- `app/builder_pro_renderer.php` renders validated Builder Pro JSON into safe HTML/CSS.
+- `app/builder_pro_dynamic_tags.php` resolves allowlisted dynamic tags without executing code.
 
 ## Page Storage
 
@@ -47,7 +49,7 @@ Each element has:
 - `advanced` for margin, padding, classes, visibility, z-index, and anchors
 - `responsive` for desktop/tablet/mobile overrides
 
-The renderer should escape all output, resolve only approved dynamic tags, and ignore unsupported settings safely.
+The renderer escapes output, resolves only approved dynamic tags, and ignores unsupported settings safely. Public pages should not switch to Builder Pro rendering until the Builder-Pro-3 admin shell and draft/publish lifecycle are designed.
 
 ## Security Boundary
 

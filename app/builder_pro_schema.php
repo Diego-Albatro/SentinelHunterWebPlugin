@@ -55,6 +55,7 @@ function builder_pro_allowed_dynamic_tags(): array
         'user.email',
         'license.plan',
         'date.year',
+        'date.today',
     ];
 }
 
@@ -66,6 +67,8 @@ function builder_pro_allowed_style_properties(): array
         'justify_content' => ['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly'],
         'align_items' => ['stretch', 'flex-start', 'center', 'flex-end', 'baseline'],
         'gap' => 'length',
+        'width' => 'length-or-auto',
+        'max_width' => 'length-or-auto',
         'grid_template_columns' => 'grid-template',
         'color' => 'color',
         'background_color' => 'color',

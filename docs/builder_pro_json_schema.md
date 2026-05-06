@@ -98,6 +98,8 @@ Container-capable elements are `page`, `section`, `container`, `grid`, `column`,
 - `justify_content`
 - `align_items`
 - `gap`
+- `width`
+- `max_width`
 - `grid_template_columns`
 - `color`
 - `background_color`
@@ -148,6 +150,7 @@ Allowed tags:
 - `{{user.email}}`
 - `{{license.plan}}`
 - `{{date.year}}`
+- `{{date.today}}`
 
 Unknown tags are rejected.
 
