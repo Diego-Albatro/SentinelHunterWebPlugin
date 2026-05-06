@@ -6,6 +6,9 @@ require_once __DIR__ . '/../app/bootstrap.php';
 $pricing = site_content()['pricing'];
 $pricingHeroSection = editable_section('pricing', 'hero');
 $pricingHeroImage = render_editable_section_image($pricingHeroSection, 'cms-section-image cms-section-image--hero');
+$pricingFaqSection = function_exists('cms_get_first_section_by_type') ? cms_get_first_section_by_type('pricing', 'faq') : null;
+$pricingFaqJson = function_exists('cms_decode_content_json') ? cms_decode_content_json($pricingFaqSection, []) : [];
+$pricingFaqs = is_array($pricingFaqJson) && function_exists('site_editor_first_json_list') ? site_editor_first_json_list($pricingFaqJson, ['items', 'faq']) : [];
 $dbPlans = active_plans();
 $cards = [];
 
@@ -99,6 +102,14 @@ render_header('Pricing', 'Introductory SentinelHunter security review pricing.')
                 ['Can I request a larger scope?', 'Yes. Use the contact form for expanded review or license portal planning.'],
                 ['Is destructive testing included?', 'No. The pilot scope excludes destructive testing and payment/refund/checkout abuse automation.'],
             ];
+            if ($pricingFaqs !== []) {
+                $faqs = [];
+                foreach ($pricingFaqs as $faq) {
+                    if (is_array($faq)) {
+                        $faqs[] = [(string)($faq['question'] ?? ''), (string)($faq['answer'] ?? '')];
+                    }
+                }
+            }
             ?>
             <?php foreach ($faqs as $index => $faq): ?>
                 <div class="faq-item<?= $index === 0 ? ' is-open' : '' ?>">

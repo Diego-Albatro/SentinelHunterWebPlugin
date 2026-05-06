@@ -90,7 +90,12 @@ render_admin_header('Website Editor');
                         <td><code><?= e($page['slug']) ?></code></td>
                         <td><?= admin_badge((int)$page['is_published'] === 1 ? 'published' : 'draft') ?></td>
                         <td><?= e((string)$page['sort_order']) ?></td>
-                        <td><a class="button button--ghost" href="<?= e(site_url('/admin/site-editor-page.php?page=' . urlencode((string)$page['slug']))) ?>">Edit</a></td>
+                        <td>
+                            <div class="admin-row-actions">
+                                <a class="button button--ghost" href="<?= e(site_url('/admin/site-builder.php?page=' . urlencode((string)$page['slug']))) ?>">Build</a>
+                                <a class="button button--ghost" href="<?= e(site_url('/admin/site-editor-page.php?page=' . urlencode((string)$page['slug']))) ?>">Settings</a>
+                            </div>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

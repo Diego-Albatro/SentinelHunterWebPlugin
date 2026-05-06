@@ -10,6 +10,16 @@ $pilotHeadline = (string)editable_section_value($pilotHero, 'title', 'See what y
 $pilotHeadlineLines = function_exists('site_editor_headline_lines')
     ? site_editor_headline_lines($pilotHeadline, ['See what your', 'pilot revealed.'])
     : ['See what your', 'pilot revealed.'];
+$pilotTimelineSection = function_exists('cms_get_first_section_by_type') ? cms_get_first_section_by_type('pilot_review', 'timeline') : null;
+$pilotTimelineJson = function_exists('cms_decode_content_json') ? cms_decode_content_json($pilotTimelineSection, []) : [];
+$pilotTimeline = is_array($pilotTimelineJson) && function_exists('site_editor_first_json_list') ? site_editor_first_json_list($pilotTimelineJson, ['items', 'timeline']) : [];
+if ($pilotTimeline === []) {
+    $pilotTimeline = [
+        ['step' => '1', 'title' => 'Analyze', 'body' => 'Confirm scope, target, evidence, and boundaries.'],
+        ['step' => '2', 'title' => 'Evaluate', 'body' => 'Review discovery coverage and false-positive gates.'],
+        ['step' => '3', 'title' => 'Advise', 'body' => 'Deliver summaries, findings, and recommended next steps.'],
+    ];
+}
 $user = current_user();
 $errors = [];
 $success = false;
@@ -130,9 +140,11 @@ render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
             <h2>Review, evaluate, <span class="text-red">advise.</span></h2>
         </div>
         <div class="timeline">
-            <article class="timeline-step glass-card"><strong>1</strong><h3>Analyze</h3><p>Confirm scope, target, evidence, and boundaries.</p></article>
-            <article class="timeline-step glass-card"><strong>2</strong><h3>Evaluate</h3><p>Review discovery coverage and false-positive gates.</p></article>
-            <article class="timeline-step glass-card"><strong>3</strong><h3>Advise</h3><p>Deliver summaries, findings, and recommended next steps.</p></article>
+            <?php foreach ($pilotTimeline as $item): ?>
+                <?php if (is_array($item)): ?>
+                    <article class="timeline-step glass-card"><strong><?= e((string)($item['step'] ?? $item['icon'] ?? '')) ?></strong><h3><?= e((string)($item['title'] ?? 'Step')) ?></h3><p><?= e((string)($item['body'] ?? '')) ?></p></article>
+                <?php endif; ?>
+            <?php endforeach; ?>
         </div>
     </div>
 </section>

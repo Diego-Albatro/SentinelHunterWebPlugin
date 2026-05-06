@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/bootstrap.php';
 require_once __DIR__ . '/../../app/site_editor.php';
+require_once __DIR__ . '/../../app/site_builder.php';
+require_once __DIR__ . '/../../app/media_library.php';
 require_once __DIR__ . '/_admin_layout.php';
 
 require_admin_login();
@@ -24,8 +26,15 @@ if (is_post_request() && $section !== null) {
     if (!csrf_token_is_valid((string)($_POST['csrf_token'] ?? ''))) {
         $errors[] = 'The form session expired. Please refresh and try again.';
     } else {
-        [$validationErrors, $data] = site_editor_validate_section_input($_POST);
+        [$jsonErrors, $contentJson] = site_builder_content_json_for_section($section, $_POST);
+        $postData = $_POST;
+        if ($jsonErrors === []) {
+            $postData['content_json'] = $contentJson ?? '';
+        }
+
+        [$validationErrors, $data] = site_editor_validate_section_input($postData);
         $errors = array_merge($errors, $validationErrors);
+        $errors = array_merge($errors, $jsonErrors);
 
         if ($errors === []) {
             try {
@@ -39,6 +48,205 @@ if (is_post_request() && $section !== null) {
 
         $section = site_editor_admin_section_by_id((int)$section['id']);
     }
+}
+
+$mediaAssets = [];
+if (cms_tables_available()) {
+    try {
+        $mediaAssets = media_assets_all();
+    } catch (Throwable $exception) {
+        error_log('CMS media picker load failed: ' . $exception->getMessage());
+    }
+}
+
+function admin_media_picker(string $name, string $label, ?string $value, array $mediaAssets): void
+{
+    $value = (string)($value ?? '');
+    ?>
+    <label>
+        <span><?= e($label) ?></span>
+        <input type="text" name="<?= e($name) ?>" value="<?= e($value) ?>" maxlength="500" placeholder="/uploads/pages/image.webp" data-media-path-input="<?= e($name) ?>">
+    </label>
+    <label>
+        <span><?= e($label) ?> picker</span>
+        <select data-media-picker="<?= e($name) ?>">
+            <option value="">Choose uploaded image...</option>
+            <?php foreach ($mediaAssets as $asset): ?>
+                <option value="<?= e($asset['file_path']) ?>" <?= $value === (string)$asset['file_path'] ? 'selected' : '' ?>>
+                    <?= e((string)($asset['category'] ?? 'misc')) ?> / <?= e((string)$asset['original_name']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+    <?php if ($value !== ''): ?>
+        <div class="media-picker-preview"><img src="<?= e(asset_url($value)) ?>" alt=""></div>
+    <?php endif; ?>
+    <?php
+}
+
+function builder_section_json(array $section): array
+{
+    $json = cms_decode_content_json($section, []);
+
+    return is_array($json) ? $json : [];
+}
+
+function builder_rows(array $json, array $keys): array
+{
+    foreach ($keys as $key) {
+        if (isset($json[$key]) && is_array($json[$key])) {
+            return $json[$key];
+        }
+    }
+
+    return [];
+}
+
+function builder_textarea_lines(mixed $value): string
+{
+    if (is_array($value)) {
+        return implode("\n", array_map('strval', $value));
+    }
+
+    return (string)$value;
+}
+
+function builder_render_card_rows(array $rows): void
+{
+    if ($rows === []) {
+        $rows = [['icon' => '+', 'title' => '', 'body' => '', 'link_text' => '', 'link_url' => '']];
+    }
+    ?>
+    <div class="builder-repeater" data-builder-repeater="cards">
+        <div class="builder-repeater__head"><h3>Cards</h3><button class="button button--ghost" type="button" data-builder-add-row>Add Card</button></div>
+        <?php foreach ($rows as $row): ?>
+            <div class="builder-repeater-row" data-builder-row>
+                <button class="builder-row-remove" type="button" data-builder-remove-row aria-label="Remove row">x</button>
+                <div class="admin-form-grid">
+                    <label><span>Icon</span><input type="text" data-field="icon" value="<?= e((string)($row['icon'] ?? '+')) ?>"></label>
+                    <label><span>Title</span><input type="text" data-field="title" value="<?= e((string)($row['title'] ?? '')) ?>"></label>
+                    <label><span>Link text</span><input type="text" data-field="link_text" value="<?= e((string)($row['link_text'] ?? '')) ?>"></label>
+                    <label><span>Link URL</span><input type="text" data-field="link_url" value="<?= e((string)($row['link_url'] ?? '')) ?>"></label>
+                </div>
+                <label><span>Body</span><textarea data-field="body" rows="3"><?= e((string)($row['body'] ?? $row['text'] ?? '')) ?></textarea></label>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+function builder_render_stats_rows(array $rows): void
+{
+    if ($rows === []) {
+        $rows = [['icon' => 'S', 'value' => '', 'label' => '', 'description' => '']];
+    }
+    ?>
+    <div class="builder-repeater" data-builder-repeater="stats">
+        <div class="builder-repeater__head"><h3>Stats</h3><button class="button button--ghost" type="button" data-builder-add-row>Add Stat</button></div>
+        <?php foreach ($rows as $row): ?>
+            <div class="builder-repeater-row" data-builder-row>
+                <button class="builder-row-remove" type="button" data-builder-remove-row aria-label="Remove row">x</button>
+                <div class="admin-form-grid">
+                    <label><span>Icon</span><input type="text" data-field="icon" value="<?= e((string)($row['icon'] ?? '')) ?>"></label>
+                    <label><span>Value</span><input type="text" data-field="value" value="<?= e((string)($row['value'] ?? '')) ?>"></label>
+                    <label><span>Label</span><input type="text" data-field="label" value="<?= e((string)($row['label'] ?? '')) ?>"></label>
+                    <label><span>Description</span><input type="text" data-field="description" value="<?= e((string)($row['description'] ?? '')) ?>"></label>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+function builder_render_faq_rows(array $rows): void
+{
+    if ($rows === []) {
+        $rows = [['question' => '', 'answer' => '']];
+    }
+    ?>
+    <div class="builder-repeater" data-builder-repeater="faq">
+        <div class="builder-repeater__head"><h3>FAQ Items</h3><button class="button button--ghost" type="button" data-builder-add-row>Add FAQ</button></div>
+        <?php foreach ($rows as $row): ?>
+            <div class="builder-repeater-row" data-builder-row>
+                <button class="builder-row-remove" type="button" data-builder-remove-row aria-label="Remove row">x</button>
+                <label><span>Question</span><input type="text" data-field="question" value="<?= e((string)($row['question'] ?? '')) ?>"></label>
+                <label><span>Answer</span><textarea data-field="answer" rows="3"><?= e((string)($row['answer'] ?? '')) ?></textarea></label>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+function builder_render_timeline_rows(array $rows): void
+{
+    if ($rows === []) {
+        $rows = [['icon' => '1', 'step' => '', 'title' => '', 'body' => '']];
+    }
+    ?>
+    <div class="builder-repeater" data-builder-repeater="timeline">
+        <div class="builder-repeater__head"><h3>Timeline Items</h3><button class="button button--ghost" type="button" data-builder-add-row>Add Step</button></div>
+        <?php foreach ($rows as $row): ?>
+            <div class="builder-repeater-row" data-builder-row>
+                <button class="builder-row-remove" type="button" data-builder-remove-row aria-label="Remove row">x</button>
+                <div class="admin-form-grid">
+                    <label><span>Icon</span><input type="text" data-field="icon" value="<?= e((string)($row['icon'] ?? '')) ?>"></label>
+                    <label><span>Step / day</span><input type="text" data-field="step" value="<?= e((string)($row['step'] ?? '')) ?>"></label>
+                    <label><span>Title</span><input type="text" data-field="title" value="<?= e((string)($row['title'] ?? '')) ?>"></label>
+                </div>
+                <label><span>Body</span><textarea data-field="body" rows="3"><?= e((string)($row['body'] ?? '')) ?></textarea></label>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+function builder_render_pricing_rows(array $rows): void
+{
+    if ($rows === []) {
+        $rows = [['name' => '', 'subtitle' => '', 'price' => '', 'billing_note' => '', 'badge' => '', 'features' => [], 'button_text' => '', 'button_url' => '']];
+    }
+    ?>
+    <div class="builder-repeater" data-builder-repeater="pricing_cards">
+        <div class="builder-repeater__head"><h3>Pricing Cards</h3><button class="button button--ghost" type="button" data-builder-add-row>Add Price Card</button></div>
+        <?php foreach ($rows as $row): ?>
+            <div class="builder-repeater-row" data-builder-row>
+                <button class="builder-row-remove" type="button" data-builder-remove-row aria-label="Remove row">x</button>
+                <div class="admin-form-grid">
+                    <label><span>Name</span><input type="text" data-field="name" value="<?= e((string)($row['name'] ?? $row['label'] ?? '')) ?>"></label>
+                    <label><span>Subtitle</span><input type="text" data-field="subtitle" value="<?= e((string)($row['subtitle'] ?? '')) ?>"></label>
+                    <label><span>Price</span><input type="text" data-field="price" value="<?= e((string)($row['price'] ?? '')) ?>"></label>
+                    <label><span>Billing note</span><input type="text" data-field="billing_note" value="<?= e((string)($row['billing_note'] ?? $row['note'] ?? '')) ?>"></label>
+                    <label><span>Badge</span><input type="text" data-field="badge" value="<?= e((string)($row['badge'] ?? '')) ?>"></label>
+                    <label><span>Button text</span><input type="text" data-field="button_text" value="<?= e((string)($row['button_text'] ?? $row['cta']['label'] ?? '')) ?>"></label>
+                    <label><span>Button URL</span><input type="text" data-field="button_url" value="<?= e((string)($row['button_url'] ?? $row['cta']['href'] ?? '')) ?>"></label>
+                </div>
+                <label><span>Features, one per line</span><textarea data-field="features" rows="5"><?= e(builder_textarea_lines($row['features'] ?? [])) ?></textarea></label>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+function builder_render_dashboard_rows(array $rows): void
+{
+    if ($rows === []) {
+        $rows = [['label' => '', 'value' => '', 'description' => '']];
+    }
+    ?>
+    <div class="builder-repeater" data-builder-repeater="panels">
+        <div class="builder-repeater__head"><h3>Dashboard Panels</h3><button class="button button--ghost" type="button" data-builder-add-row>Add Panel</button></div>
+        <?php foreach ($rows as $row): ?>
+            <div class="builder-repeater-row" data-builder-row>
+                <button class="builder-row-remove" type="button" data-builder-remove-row aria-label="Remove row">x</button>
+                <div class="admin-form-grid">
+                    <label><span>Label</span><input type="text" data-field="label" value="<?= e((string)($row['label'] ?? '')) ?>"></label>
+                    <label><span>Value</span><input type="text" data-field="value" value="<?= e((string)($row['value'] ?? '')) ?>"></label>
+                </div>
+                <label><span>Description</span><textarea data-field="description" rows="3"><?= e((string)($row['description'] ?? '')) ?></textarea></label>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
 }
 
 render_admin_header('Edit Section');
@@ -91,14 +299,8 @@ render_admin_header('Edit Section');
                 <span>Sort order</span>
                 <input type="number" name="sort_order" value="<?= e((string)$section['sort_order']) ?>" step="1">
             </label>
-            <label>
-                <span>Image path</span>
-                <input type="text" name="image_path" value="<?= e((string)($section['image_path'] ?? '')) ?>" maxlength="500" placeholder="/uploads/pages/image.webp">
-            </label>
-            <label>
-                <span>Background image</span>
-                <input type="text" name="background_image" value="<?= e((string)($section['background_image'] ?? '')) ?>" maxlength="500" placeholder="/uploads/backgrounds/image.webp">
-            </label>
+            <?php admin_media_picker('image_path', 'Image path', $section['image_path'] ?? null, $mediaAssets); ?>
+            <?php admin_media_picker('background_image', 'Background image', $section['background_image'] ?? null, $mediaAssets); ?>
             <label>
                 <span>Primary button text</span>
                 <input type="text" name="button_primary_text" value="<?= e((string)($section['button_primary_text'] ?? '')) ?>" maxlength="255">
@@ -132,11 +334,56 @@ render_admin_header('Edit Section');
             <span>Body</span>
             <textarea name="body" rows="6"><?= e((string)($section['body'] ?? '')) ?></textarea>
         </label>
+
+        <?php $sectionJson = builder_section_json($section); ?>
+        <section class="builder-structured-editor">
+            <div class="admin-panel__heading">
+                <h2>Structured Blocks</h2>
+                <span><?= e(site_builder_section_type_label((string)$section['section_type'])) ?></span>
+            </div>
+            <?php
+            $type = (string)$section['section_type'];
+            $isPricingCards = $type === 'pricing_cards' || ($type === 'cards' && (string)$section['page_slug'] === 'pricing');
+            $isCardGrid = in_array($type, ['feature_grid', 'docs_blocks', 'contact_cards'], true) || ($type === 'cards' && !$isPricingCards);
+            if ($isCardGrid) {
+                builder_render_card_rows(builder_rows($sectionJson, ['cards', 'features', 'blocks', 'items']));
+            } elseif ($type === 'stats_strip') {
+                builder_render_stats_rows(builder_rows($sectionJson, ['stats', 'items']));
+            } elseif ($isPricingCards) {
+                builder_render_pricing_rows(builder_rows($sectionJson, ['cards', 'pricing_cards', 'items']));
+            } elseif ($type === 'faq') {
+                builder_render_faq_rows(builder_rows($sectionJson, ['items', 'faq']));
+            } elseif ($type === 'timeline') {
+                builder_render_timeline_rows(builder_rows($sectionJson, ['items', 'timeline']));
+            } elseif ($type === 'dashboard_mockup') {
+                builder_render_dashboard_rows(builder_rows($sectionJson, ['panels', 'items']));
+            } elseif ($type === 'comparison_table') {
+                ?>
+                <div class="builder-repeater">
+                    <h3>Comparison Table</h3>
+                    <label>
+                        <span>Columns separated by |</span>
+                        <input type="text" name="table_columns" value="<?= e(implode(' | ', array_map('strval', $sectionJson['columns'] ?? []))) ?>">
+                    </label>
+                    <label>
+                        <span>Rows, one row per line. Use | between cells.</span>
+                        <textarea name="table_rows" rows="8"><?= e(implode("\n", array_map(static fn ($row): string => is_array($row) ? implode(' | ', array_map('strval', $row)) : (string)$row, $sectionJson['rows'] ?? []))) ?></textarea>
+                    </label>
+                </div>
+                <?php
+            } else {
+                ?>
+                <p class="form-note">This section type uses the base text, button, image, and advanced JSON fields.</p>
+                <?php
+            }
+            ?>
+        </section>
+
         <label>
-            <span>Content JSON</span>
+            <span>Advanced JSON</span>
             <textarea name="content_json" rows="14" spellcheck="false"><?= e((string)($section['content_json'] ?? '')) ?></textarea>
         </label>
-        <p class="form-note">Content JSON supports cards, stats, FAQ rows, signals, includes, and other structured content. Invalid JSON is rejected.</p>
+        <p class="form-note">Structured blocks above save to content_json. Advanced JSON remains available for complex sections and is validated before saving.</p>
 
         <div class="admin-actions">
             <button class="button button--primary" type="submit">Save Section</button>

@@ -9,6 +9,17 @@ $product = $content['product'];
 $pilot = $content['pilot_offer'];
 $homeHeroSection = editable_section('home', 'hero');
 $homeHeroImage = render_editable_section_image($homeHeroSection, 'cms-section-image cms-section-image--hero');
+$homeStatsSection = function_exists('cms_get_first_section_by_type') ? cms_get_first_section_by_type('home', 'stats_strip') : null;
+$homeStatsJson = function_exists('cms_decode_content_json') ? cms_decode_content_json($homeStatsSection, []) : [];
+$homeStats = is_array($homeStatsJson) && function_exists('site_editor_first_json_list') ? site_editor_first_json_list($homeStatsJson, ['stats', 'items']) : [];
+if ($homeStats === []) {
+    $homeStats = [
+        ['icon' => 'S', 'value' => '1', 'label' => 'Authorized target per pilot', 'description' => ''],
+        ['icon' => '500+', 'value' => 'Routes', 'label' => 'API, JS, and parameter signals', 'description' => ''],
+        ['icon' => 'T', 'value' => '< 15m', 'label' => 'Fast initial review triage', 'description' => ''],
+        ['icon' => 'V', 'value' => 'Report', 'label' => 'Client-ready summaries', 'description' => ''],
+    ];
+}
 
 render_header('Home', (string)$content['site']['tagline']);
 ?>
@@ -54,10 +65,14 @@ render_header('Home', (string)$content['site']['tagline']);
 
 <section class="section">
     <div class="container stats-strip">
-        <div class="stat-card"><span class="icon-badge">S</span><div><strong>1</strong><span>Authorized target per pilot</span></div></div>
-        <div class="stat-card"><span class="icon-badge">500+</span><div><strong>Routes</strong><span>API, JS, and parameter signals</span></div></div>
-        <div class="stat-card"><span class="icon-badge">T</span><div><strong>&lt; 15m</strong><span>Fast initial review triage</span></div></div>
-        <div class="stat-card"><span class="icon-badge">V</span><div><strong>Report</strong><span>Client-ready summaries</span></div></div>
+        <?php foreach ($homeStats as $stat): ?>
+            <?php if (is_array($stat)): ?>
+                <div class="stat-card">
+                    <span class="icon-badge"><?= e((string)($stat['icon'] ?? 'S')) ?></span>
+                    <div><strong><?= e((string)($stat['value'] ?? '')) ?></strong><span><?= e((string)($stat['label'] ?? $stat['description'] ?? '')) ?></span></div>
+                </div>
+            <?php endif; ?>
+        <?php endforeach; ?>
     </div>
 </section>
 

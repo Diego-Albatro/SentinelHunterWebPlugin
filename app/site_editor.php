@@ -107,6 +107,36 @@ function cms_get_section(string $slug, string $sectionKey): ?array
     }
 }
 
+function cms_get_first_section_by_type(string $slug, string $sectionType): ?array
+{
+    $slug = cms_normalize_page_slug($slug);
+    $sectionType = cms_normalize_key($sectionType, 80);
+    if ($slug === '' || $sectionType === '' || !cms_tables_available()) {
+        return null;
+    }
+
+    try {
+        $stmt = db()->prepare(
+            'SELECT s.*
+             FROM site_sections s
+             INNER JOIN site_pages p ON p.id = s.page_id
+             WHERE p.slug = :slug
+               AND p.is_published = 1
+               AND s.section_type = :section_type
+               AND s.is_enabled = 1
+             ORDER BY s.sort_order ASC, s.id ASC
+             LIMIT 1'
+        );
+        $stmt->execute([':slug' => $slug, ':section_type' => $sectionType]);
+        $section = $stmt->fetch();
+
+        return is_array($section) ? $section : null;
+    } catch (Throwable $exception) {
+        error_log('CMS typed section load failed: ' . $exception->getMessage());
+        return null;
+    }
+}
+
 function cms_section_value(?array $section, string $key, mixed $fallback): mixed
 {
     if ($section === null || !array_key_exists($key, $section)) {
@@ -181,10 +211,13 @@ function site_editor_public_content(array $fallback): array
         $content['product']['ctas'] = site_editor_section_buttons($productHero, $content['product']['ctas'] ?? []);
     }
 
-    $productFeatures = cms_get_section('product', 'features');
+    $productFeatures = cms_get_section('product', 'features') ?? cms_get_first_section_by_type('product', 'feature_grid');
     $featureJson = cms_decode_content_json($productFeatures, null);
-    if (is_array($featureJson) && isset($featureJson['features']) && is_array($featureJson['features'])) {
-        $content['product']['features'] = $featureJson['features'];
+    if (is_array($featureJson)) {
+        $features = site_editor_first_json_list($featureJson, ['features', 'cards', 'items']);
+        if ($features !== []) {
+            $content['product']['features'] = site_editor_cards_to_features($features);
+        }
     }
 
     $pricingHero = cms_get_section('pricing', 'hero');
@@ -194,10 +227,13 @@ function site_editor_public_content(array $fallback): array
         $content['pricing']['subtitle'] = (string)cms_section_value($pricingHero, 'subtitle', $content['pricing']['subtitle'] ?? '');
     }
 
-    $pricingCards = cms_get_section('pricing', 'cards');
+    $pricingCards = cms_get_section('pricing', 'cards') ?? cms_get_first_section_by_type('pricing', 'pricing_cards');
     $pricingJson = cms_decode_content_json($pricingCards, null);
-    if (is_array($pricingJson) && isset($pricingJson['cards']) && is_array($pricingJson['cards'])) {
-        $content['pricing']['cards'] = $pricingJson['cards'];
+    if (is_array($pricingJson)) {
+        $cards = site_editor_first_json_list($pricingJson, ['cards', 'pricing_cards', 'items']);
+        if ($cards !== []) {
+            $content['pricing']['cards'] = site_editor_pricing_cards_for_public($cards);
+        }
     }
 
     $pilotHero = cms_get_section('pilot_review', 'hero');
@@ -229,11 +265,12 @@ function site_editor_public_content(array $fallback): array
         $content['docs']['subtitle'] = (string)cms_section_value($docsHero, 'subtitle', $content['docs']['subtitle'] ?? '');
     }
 
-    $docsBlocks = cms_get_section('docs', 'blocks');
+    $docsBlocks = cms_get_section('docs', 'blocks') ?? cms_get_first_section_by_type('docs', 'docs_blocks');
     $docsJson = cms_decode_content_json($docsBlocks, null);
     if (is_array($docsJson)) {
-        if (isset($docsJson['blocks']) && is_array($docsJson['blocks'])) {
-            $content['docs']['blocks'] = $docsJson['blocks'];
+        $blocks = site_editor_first_json_list($docsJson, ['blocks', 'cards', 'items']);
+        if ($blocks !== []) {
+            $content['docs']['blocks'] = site_editor_cards_to_blocks($blocks);
         }
         if (isset($docsJson['categories']) && is_array($docsJson['categories'])) {
             $content['docs']['categories'] = $docsJson['categories'];
@@ -254,6 +291,71 @@ function site_editor_public_content(array $fallback): array
     }
 
     return $content;
+}
+
+function site_editor_first_json_list(array $json, array $keys): array
+{
+    foreach ($keys as $key) {
+        if (isset($json[$key]) && is_array($json[$key])) {
+            return $json[$key];
+        }
+    }
+
+    return [];
+}
+
+function site_editor_cards_to_features(array $cards): array
+{
+    $features = [];
+    foreach ($cards as $card) {
+        if (!is_array($card)) {
+            continue;
+        }
+        $features[] = [
+            'title' => (string)($card['title'] ?? ''),
+            'text' => (string)($card['text'] ?? $card['body'] ?? $card['description'] ?? ''),
+        ];
+    }
+
+    return $features;
+}
+
+function site_editor_cards_to_blocks(array $cards): array
+{
+    $blocks = [];
+    foreach ($cards as $card) {
+        if (!is_array($card)) {
+            continue;
+        }
+        $blocks[] = [
+            'title' => (string)($card['title'] ?? ''),
+            'text' => (string)($card['text'] ?? $card['body'] ?? $card['description'] ?? ''),
+        ];
+    }
+
+    return $blocks;
+}
+
+function site_editor_pricing_cards_for_public(array $cards): array
+{
+    $publicCards = [];
+    foreach ($cards as $card) {
+        if (!is_array($card)) {
+            continue;
+        }
+        $publicCards[] = [
+            'label' => (string)($card['label'] ?? $card['name'] ?? ''),
+            'price' => (string)($card['price'] ?? ''),
+            'note' => (string)($card['note'] ?? $card['billing_note'] ?? $card['subtitle'] ?? ''),
+            'features' => is_array($card['features'] ?? null) ? $card['features'] : [],
+            'featured' => !empty($card['featured']) || trim((string)($card['badge'] ?? '')) !== '',
+            'cta' => is_array($card['cta'] ?? null)
+                ? $card['cta']
+                : ['label' => (string)($card['button_text'] ?? 'Start Pilot Review'), 'href' => (string)($card['button_url'] ?? '/pilot-review.php'), 'variant' => 'primary'],
+        ];
+    }
+
+    return $publicCards;
 }
 
 function site_editor_public_theme(array $fallback): array
@@ -489,6 +591,13 @@ function site_editor_validate_section_input(array $input): array
         $errors[] = 'Sort order must be an integer.';
     }
 
+    foreach (['button_primary_url', 'button_secondary_url'] as $buttonUrlField) {
+        $url = trim((string)($input[$buttonUrlField] ?? ''));
+        if ($url !== '' && !site_editor_is_safe_public_url($url)) {
+            $errors[] = ucfirst(str_replace('_', ' ', $buttonUrlField)) . ' must be a safe relative or HTTP(S) URL.';
+        }
+    }
+
     return [
         $errors,
         [
@@ -500,9 +609,9 @@ function site_editor_validate_section_input(array $input): array
             'image_path' => $imagePath !== '' ? $imagePath : null,
             'background_image' => $backgroundImage !== '' ? $backgroundImage : null,
             'button_primary_text' => site_editor_trim_nullable($input['button_primary_text'] ?? '', 255),
-            'button_primary_url' => site_editor_trim_nullable($input['button_primary_url'] ?? '', 500),
+            'button_primary_url' => site_editor_trim_nullable(site_editor_safe_public_url((string)($input['button_primary_url'] ?? '')), 500),
             'button_secondary_text' => site_editor_trim_nullable($input['button_secondary_text'] ?? '', 255),
-            'button_secondary_url' => site_editor_trim_nullable($input['button_secondary_url'] ?? '', 500),
+            'button_secondary_url' => site_editor_trim_nullable(site_editor_safe_public_url((string)($input['button_secondary_url'] ?? '')), 500),
             'content_json' => $json !== '' ? $json : null,
             'is_enabled' => isset($input['is_enabled']) ? 1 : 0,
             'sort_order' => (int)($sortOrder === false ? 0 : $sortOrder),
@@ -914,6 +1023,29 @@ function site_editor_normalize_public_media_path(string $path): string
         if (str_starts_with($path, $prefix)) {
             return substr($path, 0, 500);
         }
+    }
+
+    return '';
+}
+
+function site_editor_is_safe_public_url(string $url): bool
+{
+    return site_editor_safe_public_url($url) !== '';
+}
+
+function site_editor_safe_public_url(string $url): string
+{
+    $url = trim($url);
+    if ($url === '') {
+        return '';
+    }
+
+    if (str_starts_with($url, '/') || str_starts_with($url, '#') || str_starts_with($url, 'mailto:') || str_starts_with($url, 'tel:')) {
+        return substr($url, 0, 500);
+    }
+
+    if (filter_var($url, FILTER_VALIDATE_URL) && (str_starts_with($url, 'https://') || str_starts_with($url, 'http://'))) {
+        return substr($url, 0, 500);
     }
 
     return '';

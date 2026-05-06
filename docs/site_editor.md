@@ -63,3 +63,9 @@ The database stores relative web paths only, such as `/uploads/backgrounds/examp
 - No WYSIWYG rich text editor.
 - No media delete action in CMS-1.
 - No payment, license API, or scanner behavior changes.
+
+## CMS-2 Builder
+
+CMS-2 adds `/admin/site-builder.php?page=home` for drag/drop ordering, add-from-template, duplicate, enable/disable, and preview actions. The section editor also includes structured block rows for common cards, stats, pricing cards, FAQs, timelines, and comparison tables.
+
+See `docs/site_builder.md` for the builder workflow.

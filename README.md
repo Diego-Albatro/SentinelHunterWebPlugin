@@ -289,6 +289,24 @@ Admin URLs:
 
 Media uploads are admin-only and limited to JPG, JPEG, PNG, and WebP images up to 5MB. Uploaded files are stored as random filenames under `public/uploads/`, and `public/uploads/.htaccess` disables directory indexes and blocks script execution. See `docs/site_editor.md` for details.
 
+## CMS-2 Site Builder
+
+CMS-2 adds an admin-only visual builder foundation:
+
+```text
+/admin/site-builder.php?page=home
+```
+
+It supports drag/drop ordering, add section from templates, duplicate section, enable/disable section, structured block editing, media picker selection, and public page preview links. It still uses the CMS-1 tables and stores structured block content in `site_sections.content_json`; no framework or new database tables are required.
+
+Run:
+
+```bat
+F:\php82_cli\php.exe scripts\cms2_smoke_test.php
+```
+
+See `docs/site_builder.md`.
+
 ## .env Setup
 
 Use `.env.example` as the template:
