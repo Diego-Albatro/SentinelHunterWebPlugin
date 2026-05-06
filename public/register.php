@@ -67,7 +67,7 @@ if (is_post_request()) {
 
 render_header('Register', 'Create a SentinelHunter customer account.');
 ?>
-<section class="auth-page">
+<section class="auth-page<?= e(cms_preview_section_classes($registerHero)) ?>"<?= cms_preview_section_attrs($registerHero) ?>>
     <div class="container auth-intro">
         <h1><?= e($registerTitle) ?></h1>
         <p><?= e($registerSubtitle) ?></p>
@@ -112,6 +112,7 @@ render_header('Register', 'Create a SentinelHunter customer account.');
         <p class="form-note">Already have an account? <a href="<?= e(site_url('/login.php')) ?>">Login</a></p>
     </form>
     </div>
+    <?= cms_admin_preview_edit_link($registerHero) ?>
 </section>
 <?php
 render_footer();

@@ -5,22 +5,22 @@
 /* Public red-neon redesign */
 .theme-red-sentinel,
 .theme-neon-sentinel {
-    --primary: #ff2525;
-    --primary-2: #ff4a4a;
-    --primary-dark: #8f0e0e;
-    --bg: #030303;
+    --primary: var(--cms-primary, #ff2525);
+    --primary-2: var(--cms-accent, #ff4a4a);
+    --primary-dark: var(--cms-primary-dark, #8f0e0e);
+    --bg: var(--cms-background, #030303);
     --bg-soft: #070707;
-    --panel: rgba(255, 255, 255, 0.045);
-    --panel-strong: rgba(15, 15, 15, 0.92);
+    --panel: var(--cms-surface, rgba(255, 255, 255, 0.045));
+    --panel-strong: var(--cms-surface, rgba(15, 15, 15, 0.92));
     --panel-red: rgba(255, 37, 37, 0.11);
-    --line: rgba(255, 255, 255, 0.12);
+    --line: var(--cms-border, rgba(255, 255, 255, 0.12));
     --line-red: rgba(255, 37, 37, 0.42);
-    --text: #ffffff;
-    --muted: #a8a8a8;
+    --text: var(--cms-text, #ffffff);
+    --muted: var(--cms-muted-text, #a8a8a8);
     --muted-2: #737373;
-    --radius: 8px;
-    --shadow-red: 0 0 34px rgba(255, 37, 37, 0.34);
-    --shadow-panel: 0 30px 100px rgba(0, 0, 0, 0.55);
+    --radius: var(--cms-card-radius, 8px);
+    --shadow-red: var(--cms-glow-shadow, 0 0 34px rgba(255, 37, 37, 0.34));
+    --shadow-panel: var(--cms-panel-shadow, 0 30px 100px rgba(0, 0, 0, 0.55));
 }
 
 .theme-red-sentinel *,
@@ -39,7 +39,7 @@ body.theme-neon-sentinel {
     min-width: 320px;
     min-height: 100vh;
     color: var(--text);
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--cms-base-font-family, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, system-ui, sans-serif);
     background:
         radial-gradient(circle at 80% 8%, rgba(255, 37, 37, 0.16), transparent 32rem),
         radial-gradient(circle at 8% 26%, rgba(255, 37, 37, 0.12), transparent 30rem),
@@ -61,7 +61,7 @@ body.theme-neon-sentinel::before {
 }
 
 .container {
-    width: min(1180px, calc(100% - 48px));
+    width: min(var(--cms-container-width, 1180px), calc(100% - 48px));
     margin-inline: auto;
 }
 
@@ -230,6 +230,7 @@ h2,
 h3 {
     margin: 0;
     color: #fff;
+    font-weight: var(--cms-heading-weight, 900);
     letter-spacing: -0.035em;
     line-height: 1.04;
 }
@@ -276,7 +277,7 @@ h3 {
 }
 
 .section {
-    padding: 5.25rem 0;
+    padding: var(--cms-section-spacing, 5.25rem) 0;
 }
 
 .section-tight {
@@ -338,7 +339,7 @@ h3 {
     justify-content: center;
     gap: 0.55rem;
     min-height: 3.25rem;
-    border-radius: 6px;
+    border-radius: var(--cms-button-radius, 6px);
     padding: 0 1.45rem;
     border: 1px solid transparent;
     font-size: 0.94rem;
@@ -2637,6 +2638,166 @@ h3 {
     cursor: pointer;
 }
 
+.builder-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    align-items: flex-end;
+}
+
+.builder-workspace {
+    display: grid;
+    grid-template-columns: minmax(360px, 0.78fr) minmax(460px, 1.22fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.builder-control-pane {
+    display: grid;
+    gap: 1rem;
+}
+
+.builder-page-switcher {
+    display: flex;
+    gap: 0.75rem;
+    align-items: end;
+}
+
+.builder-preview-url,
+.builder-preview-header p {
+    max-width: 100%;
+    margin: 0.25rem 0 0;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.builder-preview-pane {
+    position: sticky;
+    top: 1rem;
+    min-width: 0;
+}
+
+.builder-preview-shell {
+    overflow: hidden;
+    border: 1px solid rgba(255, 37, 37, 0.28);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.64);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 0 38px rgba(255, 37, 37, 0.08);
+}
+
+.builder-preview-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.builder-preview-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.builder-preview-frame {
+    display: block;
+    width: 100%;
+    min-height: 760px;
+    border: 0;
+    background: #050505;
+}
+
+.builder-section-card__actions .is-active-preview,
+.builder-action-row .is-active-preview {
+    border-color: rgba(255, 37, 37, 0.9);
+    color: #fff;
+    background: rgba(255, 37, 37, 0.16);
+}
+
+.cms-preview-section {
+    position: relative;
+    outline: 1px dashed rgba(255, 37, 37, 0.42);
+    outline-offset: -8px;
+}
+
+.cms-preview-section.is-cms-preview-selected {
+    outline: 2px solid rgba(255, 37, 37, 0.92);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 44px rgba(255, 37, 37, 0.16);
+}
+
+.cms-preview-edit-link {
+    position: absolute;
+    z-index: 20;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.9rem;
+    border: 1px solid rgba(255, 37, 37, 0.75);
+    border-radius: 6px;
+    color: #fff;
+    background: rgba(255, 37, 37, 0.92);
+    box-shadow: 0 0 24px rgba(255, 37, 37, 0.35);
+    font-size: 0.78rem;
+    font-weight: 850;
+}
+
+.theme-builder-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.theme-builder-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.theme-builder-card {
+    min-width: 0;
+}
+
+.theme-builder-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.theme-builder-field {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.theme-builder-field span {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.theme-color-row {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: 0.65rem;
+    align-items: center;
+}
+
+.theme-color-row input[type="color"] {
+    width: 3.25rem;
+    min-height: 3rem;
+    border: 1px solid var(--line);
+    border-radius: var(--cms-input-radius, 6px);
+    padding: 0.2rem;
+    background: rgba(0, 0, 0, 0.24);
+}
+
+.theme-builder-save {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
 .media-picker-preview img {
     width: 9rem;
     height: 5.5rem;
@@ -2913,7 +3074,36 @@ h3 {
         grid-template-columns: 1fr;
     }
 
+    .builder-hero,
+    .builder-preview-header,
+    .builder-page-switcher {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .builder-workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .theme-builder-grid,
+    .theme-builder-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .builder-preview-pane {
+        position: static;
+    }
+
+    .builder-preview-frame {
+        min-height: 620px;
+    }
+
     .admin-page-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .theme-builder-save {
         align-items: flex-start;
         flex-direction: column;
     }
@@ -3134,7 +3324,7 @@ h2 {
 }
 
 .section {
-    padding: 5.25rem 0;
+    padding: var(--cms-section-spacing, 5.25rem) 0;
 }
 
 .hero {
@@ -3168,7 +3358,7 @@ h2 {
 .btn,
 .button {
     min-height: 3.25rem;
-    border-radius: 6px;
+    border-radius: var(--cms-button-radius, 6px);
     padding: 0 1.45rem;
     font-size: 0.94rem;
     font-weight: 900;
@@ -3178,8 +3368,8 @@ h2 {
 .button--primary {
     color: #fff;
     border-color: rgba(255, 37, 37, 0.82);
-    background: linear-gradient(135deg, #ff2525, #d90f17);
-    box-shadow: 0 0 30px rgba(255, 37, 37, 0.3);
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    box-shadow: var(--shadow-red);
 }
 
 .btn-secondary,
@@ -3211,9 +3401,9 @@ h2 {
 .doc-card,
 .dashboard-card {
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--cms-card-radius, 8px);
     background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025)), rgba(5, 5, 5, 0.72);
-    box-shadow: 0 30px 100px rgba(0, 0, 0, 0.55);
+    box-shadow: var(--shadow-panel);
 }
 
 .feature-grid {
@@ -3307,7 +3497,7 @@ h2 {
 .contact-form textarea {
     min-height: 3.35rem;
     border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 6px;
+    border-radius: var(--cms-input-radius, 6px);
     color: #fff;
     background: rgba(0, 0, 0, 0.36);
 }

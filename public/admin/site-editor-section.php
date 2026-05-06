@@ -387,6 +387,7 @@ render_admin_header('Edit Section');
 
         <div class="admin-actions">
             <button class="button button--primary" type="submit">Save Section</button>
+            <a class="button button--ghost" href="<?= e(site_url('/admin/site-revisions.php?entity_type=section&page_slug=' . urlencode((string)$section['page_slug']))) ?>">Section Revisions</a>
             <a class="button button--ghost" href="<?= e(site_url('/admin/site-editor-page.php?page=' . urlencode((string)$section['page_slug']))) ?>">Back to Page</a>
         </div>
     </form>

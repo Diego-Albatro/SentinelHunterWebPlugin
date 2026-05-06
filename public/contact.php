@@ -87,7 +87,7 @@ if (is_post_request()) {
 
 render_header('Contact', 'Contact SentinelHunter.');
 ?>
-<section class="hero">
+<section class="hero<?= e(cms_preview_section_classes($contactHeroSection)) ?>"<?= cms_preview_section_attrs($contactHeroSection) ?>>
     <div class="container contact-layout">
         <div class="cyber-visual" aria-hidden="true">
             <?= $contactHeroImage !== '' ? $contactHeroImage : '<div class="cyber-symbol cyber-symbol--headset"></div>' ?>
@@ -103,6 +103,7 @@ render_header('Contact', 'Contact SentinelHunter.');
             </div>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($contactHeroSection) ?>
 </section>
 
 <section class="section section-tight">

@@ -91,7 +91,7 @@ if (is_post_request()) {
 
 render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
 ?>
-<section class="hero">
+<section class="hero<?= e(cms_preview_section_classes($pilotHero)) ?>"<?= cms_preview_section_attrs($pilotHero) ?>>
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow">Pilot Review</p>
@@ -108,6 +108,7 @@ render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
             <?= $pilotHeroImage !== '' ? $pilotHeroImage : '<div class="cyber-symbol cyber-symbol--search"></div>' ?>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($pilotHero) ?>
 </section>
 
 <section class="section section-tight">
@@ -133,7 +134,7 @@ render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
     </div>
 </section>
 
-<section class="section">
+<section class="section<?= e(cms_preview_section_classes($pilotTimelineSection)) ?>"<?= cms_preview_section_attrs($pilotTimelineSection) ?>>
     <div class="container two-column">
         <div>
             <p class="eyebrow">Our 3-step pilot review process</p>
@@ -147,6 +148,7 @@ render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
             <?php endforeach; ?>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($pilotTimelineSection) ?>
 </section>
 
 <section class="section platform-section">

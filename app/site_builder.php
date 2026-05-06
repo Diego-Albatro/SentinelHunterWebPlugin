@@ -170,6 +170,10 @@ function site_builder_template(string $templateKey): ?array
 
 function site_builder_public_slug(string $slug): string
 {
+    if (function_exists('cms_public_page_path_for_slug')) {
+        return cms_public_page_path_for_slug($slug);
+    }
+
     return match ($slug) {
         'home' => '/index.php',
         'pilot_review' => '/pilot-review.php',
@@ -254,6 +258,8 @@ function site_builder_duplicate_section(int $sectionId, int $adminId): int
         throw new InvalidArgumentException('Section was not found.');
     }
 
+    site_builder_revision_snapshot_section($sectionId, 'section_duplicate', 'Before section duplicate');
+
     $newKey = site_builder_unique_section_key((int)$section['page_id'], (string)$section['section_key'] . '_copy');
     $stmt = db()->prepare(
         'INSERT INTO site_sections
@@ -291,6 +297,8 @@ function site_builder_duplicate_section(int $sectionId, int $adminId): int
 
 function site_builder_toggle_section(int $sectionId, bool $enabled, int $adminId): void
 {
+    site_builder_revision_snapshot_section($sectionId, $enabled ? 'section_enable' : 'section_disable', $enabled ? 'Before section enable' : 'Before section disable');
+
     $stmt = db()->prepare('UPDATE site_sections SET is_enabled = :enabled, updated_at = UTC_TIMESTAMP() WHERE id = :id');
     $stmt->execute([':enabled' => $enabled ? 1 : 0, ':id' => $sectionId]);
     audit_log('cms.builder_section_toggled', ['section_id' => $sectionId, 'enabled' => $enabled], 'admin', null, $adminId);
@@ -312,6 +320,8 @@ function site_builder_reorder_sections(int $pageId, array $orderedIds, int $admi
     if ($validIds !== $submitted) {
         return ['Section order did not match the page section list. Refresh and try again.'];
     }
+
+    site_builder_revision_snapshot_page_order($pageId, 'section_reorder', 'Before section reorder');
 
     $stmt = db()->prepare('UPDATE site_sections SET sort_order = :sort_order, updated_at = UTC_TIMESTAMP() WHERE id = :id AND page_id = :page_id');
     $sort = 10;
@@ -528,4 +538,43 @@ function site_builder_items_for_section(array $section): array
     }
 
     return $json;
+}
+
+function site_builder_revision_snapshot_section(int $sectionId, string $actionType, string $label): void
+{
+    if (!is_file(__DIR__ . '/site_revisions.php')) {
+        return;
+    }
+
+    require_once __DIR__ . '/site_revisions.php';
+    if (function_exists('cms_revision_snapshot_section')) {
+        cms_revision_snapshot_section($sectionId, $actionType, $label);
+    }
+}
+
+function site_builder_revision_snapshot_page_order(int $pageId, string $actionType, string $label): void
+{
+    if (!is_file(__DIR__ . '/site_revisions.php')) {
+        return;
+    }
+
+    require_once __DIR__ . '/site_revisions.php';
+    if (!function_exists('cms_create_revision') || !function_exists('cms_revision_page_by_id')) {
+        return;
+    }
+
+    $page = cms_revision_page_by_id($pageId);
+    if (!is_array($page)) {
+        return;
+    }
+
+    cms_create_revision(
+        'page_order',
+        $pageId,
+        (string)$page['slug'],
+        (string)$page['slug'],
+        $actionType,
+        ['page' => $page, 'sections' => site_editor_admin_sections_for_page($pageId)],
+        $label
+    );
 }

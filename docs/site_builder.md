@@ -23,6 +23,8 @@ The builder requires admin login.
 ## What the Builder Does
 
 - Lists sections for one page.
+- Shows a live preview pane for the selected public page.
+- Highlights selected sections in preview mode where section records are available.
 - Supports drag/drop section ordering.
 - Provides up/down buttons as a non-drag fallback.
 - Saves order with a CSRF-protected POST.
@@ -86,9 +88,15 @@ Public pages continue to fall back to `app/site_content.php` if CMS content is m
 - docs blocks
 - timeline items
 
+CMS-3 adds read-only preview markers for major editable sections. See `docs/site_preview.md` for the iframe preview route, selected section highlighting, and admin-only edit overlay rules.
+
+CMS-4 adds global brand and style controls. See `docs/theme_builder.md` for editable theme settings, validation rules, and safe CSS variable rendering.
+
+CMS-5 adds revision history and restore support. See `docs/revision_history.md` for snapshot timing, restore rules, and limitations.
+
 ## Limits
 
-CMS-2 is not a full Elementor clone. It does not include:
+CMS-2/CMS-3 is not a full Elementor clone. It does not include:
 
 - live frontend canvas editing
 - WYSIWYG rich text

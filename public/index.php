@@ -23,7 +23,7 @@ if ($homeStats === []) {
 
 render_header('Home', (string)$content['site']['tagline']);
 ?>
-<section class="hero">
+<section class="hero<?= e(cms_preview_section_classes($homeHeroSection)) ?>"<?= cms_preview_section_attrs($homeHeroSection) ?>>
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow"><?= e($hero['eyebrow']) ?></p>
@@ -48,6 +48,7 @@ render_header('Home', (string)$content['site']['tagline']);
             <?= $homeHeroImage !== '' ? $homeHeroImage : '<div class="cyber-symbol cyber-symbol--lock"></div>' ?>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($homeHeroSection) ?>
 </section>
 
 <section class="section section-tight">
@@ -63,7 +64,7 @@ render_header('Home', (string)$content['site']['tagline']);
     </div>
 </section>
 
-<section class="section">
+<section class="section<?= e(cms_preview_section_classes($homeStatsSection)) ?>"<?= cms_preview_section_attrs($homeStatsSection) ?>>
     <div class="container stats-strip">
         <?php foreach ($homeStats as $stat): ?>
             <?php if (is_array($stat)): ?>
@@ -74,6 +75,7 @@ render_header('Home', (string)$content['site']['tagline']);
             <?php endif; ?>
         <?php endforeach; ?>
     </div>
+    <?= cms_admin_preview_edit_link($homeStatsSection) ?>
 </section>
 
 <section class="section platform-section">

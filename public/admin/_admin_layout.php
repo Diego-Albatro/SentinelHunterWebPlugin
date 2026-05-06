@@ -13,6 +13,12 @@ function render_admin_header(string $title): void
     <meta name="robots" content="noindex,nofollow">
     <title><?= e($title) ?> | SentinelHunter Admin</title>
     <link rel="stylesheet" href="<?= e(asset_url('/assets/css/style.css')) ?>">
+    <?php if (is_file(__DIR__ . '/../../app/theme_builder.php')): ?>
+        <?php require_once __DIR__ . '/../../app/theme_builder.php'; ?>
+        <?php if (function_exists('render_theme_builder_css')): ?>
+            <?= render_theme_builder_css() ?>
+        <?php endif; ?>
+    <?php endif; ?>
     <script src="<?= e(asset_url('/assets/js/app.js')) ?>" defer></script>
 </head>
 <body class="<?= e(theme_body_class()) ?> admin-body">
@@ -28,7 +34,9 @@ function render_admin_header(string $title): void
         <?= admin_nav_link('/admin/orders.php', 'Orders', ['orders.php', 'order_view.php']) ?>
         <?= admin_nav_link('/admin/licenses.php', 'Licenses', ['licenses.php', 'license_create.php', 'license_view.php', 'license_activation_view.php']) ?>
         <?= admin_nav_link('/admin/site-builder.php?page=home', 'Site Builder', ['site-builder.php']) ?>
+        <?= admin_nav_link('/admin/theme-builder.php', 'Theme Builder', ['theme-builder.php']) ?>
         <?= admin_nav_link('/admin/site-editor.php', 'Website Editor', ['site-editor.php', 'site-editor-page.php', 'site-editor-section.php']) ?>
+        <?= admin_nav_link('/admin/site-revisions.php', 'Revisions', ['site-revisions.php', 'site-revision-view.php']) ?>
         <?= admin_nav_link('/admin/media.php', 'Media', ['media.php', 'media_upload.php']) ?>
         <?= admin_nav_link('/admin/pilot-requests.php', 'Pilot Requests', ['pilot-requests.php', 'pilot-request-view.php']) ?>
         <?= admin_nav_link('/admin/messages.php', 'Messages', ['messages.php', 'message_view.php']) ?>

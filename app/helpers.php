@@ -20,6 +20,13 @@ function site_content(): array
                 $content = site_editor_public_content($content);
             }
         }
+
+        if (!defined('SITE_EDITOR_DISABLE_DB') && is_file(__DIR__ . '/theme_builder.php')) {
+            require_once __DIR__ . '/theme_builder.php';
+            if (function_exists('theme_builder_public_content')) {
+                $content = theme_builder_public_content($content);
+            }
+        }
     }
 
     return $content;
@@ -37,6 +44,13 @@ function site_theme(): array
             require_once __DIR__ . '/site_editor.php';
             if (function_exists('site_editor_public_theme')) {
                 $theme = site_editor_public_theme($theme);
+            }
+        }
+
+        if (!defined('SITE_EDITOR_DISABLE_DB') && is_file(__DIR__ . '/theme_builder.php')) {
+            require_once __DIR__ . '/theme_builder.php';
+            if (function_exists('theme_builder_public_theme')) {
+                $theme = theme_builder_public_theme($theme);
             }
         }
     }
@@ -244,7 +258,10 @@ function render_header(string $title, string $description = ''): void
     $content = site_content();
     $site = $content['site'] ?? [];
     $siteName = (string)($site['name'] ?? $config['app_name']);
+    $logoText = (string)($site['logo_text'] ?? $siteName);
     $tagline = (string)($site['tagline'] ?? 'SentinelHunter security review website.');
+    $navCtaText = (string)($site['nav_cta_text'] ?? 'Get Started');
+    $navCtaUrl = (string)($site['nav_cta_url'] ?? '/pilot-review.php');
     $navigation = $content['navigation'] ?? [];
     $fullTitle = $title === 'Home' ? $siteName : $title . ' | ' . $siteName;
     $description = $description !== '' ? $description : $tagline;
@@ -276,6 +293,12 @@ function render_header(string $title, string $description = ''): void
     <meta name="description" content="<?= e($description) ?>">
     <title><?= e($fullTitle) ?></title>
     <link rel="stylesheet" href="<?= e(asset_url('/assets/css/style.css')) ?>">
+    <?php if (is_file(__DIR__ . '/theme_builder.php')): ?>
+        <?php require_once __DIR__ . '/theme_builder.php'; ?>
+        <?php if (function_exists('render_theme_builder_css')): ?>
+            <?= render_theme_builder_css() ?>
+        <?php endif; ?>
+    <?php endif; ?>
     <script src="<?= e(asset_url('/assets/js/app.js')) ?>" defer></script>
 </head>
 <body class="<?= e(theme_body_class()) ?>">
@@ -283,7 +306,7 @@ function render_header(string $title, string $description = ''): void
     <div class="container site-header__inner">
         <a class="brand" href="<?= e(site_url('/index.php')) ?>" aria-label="<?= e($siteName) ?> home">
             <span class="brand__mark" aria-hidden="true"></span>
-            <span><?= e($siteName) ?></span>
+            <span><?= e($logoText) ?></span>
         </a>
         <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="Toggle navigation">
             <span></span>
@@ -302,7 +325,7 @@ function render_header(string $title, string $description = ''): void
             <?php else: ?>
                 <?= nav_link('/login.php', 'Login', 'login.php') ?>
             <?php endif; ?>
-            <a class="btn btn-primary site-nav__cta" href="<?= e(site_url('/pilot-review.php')) ?>">Get Started</a>
+            <a class="btn btn-primary site-nav__cta" href="<?= e(link_url($navCtaUrl)) ?>"><?= e($navCtaText) ?></a>
         </nav>
     </div>
 </header>
@@ -312,7 +335,15 @@ function render_header(string $title, string $description = ''): void
 
 function render_footer(): void
 {
-    $siteName = (string)(site_content()['site']['name'] ?? 'SentinelHunter');
+    $content = site_content();
+    $siteName = (string)($content['site']['name'] ?? 'SentinelHunter');
+    $logoText = (string)($content['site']['logo_text'] ?? $siteName);
+    $footer = $content['footer'] ?? [];
+    $footerTagline = (string)($footer['tagline'] ?? 'License-backed security scanner, authorized pilot security review, and client-ready vulnerability reporting.');
+    $footerCtaText = (string)($footer['cta_text'] ?? 'Request Review');
+    $footerCtaUrl = (string)($footer['cta_url'] ?? '/pilot-review.php');
+    $footerDisclaimer = (string)($footer['disclaimer'] ?? 'Authorized security review only.');
+    $copyrightText = (string)($footer['copyright_text'] ?? $siteName . '. Authorized security review only.');
     ?>
 </main>
 <footer class="site-footer">
@@ -320,9 +351,10 @@ function render_footer(): void
         <div class="footer-brand">
             <a class="brand" href="<?= e(site_url('/index.php')) ?>">
                 <span class="brand__mark" aria-hidden="true"></span>
-                <span><?= e($siteName) ?></span>
+                <span><?= e($logoText) ?></span>
             </a>
-            <p>License-backed security scanner, authorized pilot security review, and client-ready vulnerability reporting.</p>
+            <p><?= e($footerTagline) ?></p>
+            <p><a class="card-link" href="<?= e(link_url($footerCtaUrl)) ?>"><?= e($footerCtaText) ?> -></a></p>
         </div>
         <div>
             <h3>Platform</h3>
@@ -350,7 +382,8 @@ function render_footer(): void
         </div>
     </div>
     <div class="container footer-bottom">
-        <span>&copy; <?= e((string)date('Y')) ?> <?= e($siteName) ?>. Authorized security review only.</span>
+        <span>&copy; <?= e((string)date('Y')) ?> <?= e($copyrightText) ?></span>
+        <span><?= e($footerDisclaimer) ?></span>
         <span class="status-dot">System Status: Operational</span>
     </div>
 </footer>

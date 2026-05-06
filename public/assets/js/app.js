@@ -59,6 +59,75 @@
         });
     });
 
+    const previewFrame = document.querySelector('[data-builder-preview-frame]');
+    const previewLabel = document.querySelector('[data-builder-preview-label]');
+    const previewOpenLink = document.querySelector('[data-builder-open-preview]');
+
+    if (previewFrame) {
+        const setPreviewUrl = (url, sourceButton = null) => {
+            if (!url) {
+                return;
+            }
+
+            previewFrame.setAttribute('src', url);
+            if (previewLabel) {
+                previewLabel.textContent = url;
+            }
+
+            document.querySelectorAll('[data-builder-preview-url]').forEach((button) => {
+                button.classList.toggle('is-active-preview', button === sourceButton);
+            });
+        };
+
+        document.querySelectorAll('[data-builder-preview-url]').forEach((button) => {
+            button.addEventListener('click', () => {
+                setPreviewUrl(button.getAttribute('data-builder-preview-url') || '', button);
+            });
+        });
+
+        document.querySelectorAll('[data-builder-refresh-preview]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const currentUrl = previewFrame.getAttribute('src');
+                if (currentUrl) {
+                    previewFrame.setAttribute('src', currentUrl);
+                }
+            });
+        });
+
+        if (previewOpenLink) {
+            previewOpenLink.addEventListener('click', () => {
+                previewOpenLink.setAttribute('href', previewOpenLink.getAttribute('href') || previewFrame.getAttribute('src') || '#');
+            });
+        }
+    }
+
+    document.querySelectorAll('[data-builder-page-select]').forEach((select) => {
+        select.addEventListener('change', () => {
+            const form = select.closest('form');
+            if (form) {
+                form.submit();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-theme-color-picker]').forEach((picker) => {
+        const key = picker.getAttribute('data-theme-color-picker');
+        const text = document.querySelector(`[data-theme-color-text="${key}"]`);
+        if (!text) {
+            return;
+        }
+
+        picker.addEventListener('input', () => {
+            text.value = picker.value;
+        });
+
+        text.addEventListener('input', () => {
+            if (/^#[0-9a-fA-F]{6}$/.test(text.value)) {
+                picker.value = text.value;
+            }
+        });
+    });
+
     document.querySelectorAll('[data-builder-repeater]').forEach((repeater) => {
         const updateNames = () => {
             const group = repeater.getAttribute('data-builder-repeater');

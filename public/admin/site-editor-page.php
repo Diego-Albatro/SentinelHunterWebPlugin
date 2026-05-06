@@ -116,6 +116,7 @@ render_admin_header('Edit Page');
         <div class="admin-actions">
             <button class="button button--primary" type="submit">Save Page</button>
             <a class="button button--ghost" href="<?= e(site_url('/admin/site-builder.php?page=' . urlencode($slug))) ?>">Open Builder</a>
+            <a class="button button--ghost" href="<?= e(site_url('/admin/site-revisions.php?page_slug=' . urlencode($slug))) ?>">Revisions</a>
             <a class="button button--ghost" href="<?= e(site_url('/admin/site-editor.php')) ?>">Back to Pages</a>
         </div>
     </form>

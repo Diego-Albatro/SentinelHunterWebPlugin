@@ -32,7 +32,7 @@ $pricingHeadlineLines = function_exists('site_editor_headline_lines')
 
 render_header('Pricing', 'Introductory SentinelHunter security review pricing.');
 ?>
-<section class="hero">
+<section class="hero<?= e(cms_preview_section_classes($pricingHeroSection)) ?>"<?= cms_preview_section_attrs($pricingHeroSection) ?>>
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow"><?= e($pricing['eyebrow']) ?></p>
@@ -47,6 +47,7 @@ render_header('Pricing', 'Introductory SentinelHunter security review pricing.')
             <?= $pricingHeroImage !== '' ? $pricingHeroImage : '<div class="cyber-symbol cyber-symbol--lock"></div>' ?>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($pricingHeroSection) ?>
 </section>
 
 <section class="section section-tight">
@@ -91,7 +92,7 @@ render_header('Pricing', 'Introductory SentinelHunter security review pricing.')
     </div>
 </section>
 
-<section class="section">
+<section class="section<?= e(cms_preview_section_classes($pricingFaqSection)) ?>"<?= cms_preview_section_attrs($pricingFaqSection) ?>>
     <div class="container">
         <h2>Frequently Asked Questions</h2>
         <div class="faq-grid" data-accordion>
@@ -119,6 +120,7 @@ render_header('Pricing', 'Introductory SentinelHunter security review pricing.')
             <?php endforeach; ?>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($pricingFaqSection) ?>
 </section>
 
 <section class="section">

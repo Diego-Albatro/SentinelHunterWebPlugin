@@ -52,7 +52,7 @@ if (is_post_request()) {
 
 render_header('Login', 'Login to SentinelHunter.');
 ?>
-<section class="auth-page">
+<section class="auth-page<?= e(cms_preview_section_classes($loginHero)) ?>"<?= cms_preview_section_attrs($loginHero) ?>>
     <div class="container auth-intro">
         <h1><?= e($loginTitle) ?></h1>
         <p><?= e($loginSubtitle) ?></p>
@@ -96,6 +96,7 @@ render_header('Login', 'Login to SentinelHunter.');
     <div class="container logo-row">
         <span>AlphaTech</span><span>NetSphere</span><span>DataFort</span><span>CyberSafe</span><span>SecurePro</span><span>CloudVertex</span>
     </div>
+    <?= cms_admin_preview_edit_link($loginHero) ?>
 </section>
 <?php
 render_footer();

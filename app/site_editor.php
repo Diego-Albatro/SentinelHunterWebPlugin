@@ -514,6 +514,8 @@ function site_editor_update_page(int $pageId, array $input, int $adminId): array
         return $errors;
     }
 
+    site_editor_revision_snapshot_page($pageId, 'page_update', 'Before page metadata update');
+
     $stmt = db()->prepare(
         'UPDATE site_pages
          SET title = :title,
@@ -544,6 +546,8 @@ function site_editor_update_section_list_item(int $sectionId, array $input, int 
     if ($sortOrder === false) {
         return ['Sort order must be an integer.'];
     }
+
+    site_editor_revision_snapshot_section($sectionId, 'section_list_update', 'Before section list update');
 
     $stmt = db()->prepare(
         'UPDATE site_sections
@@ -621,6 +625,8 @@ function site_editor_validate_section_input(array $input): array
 
 function site_editor_update_section(int $sectionId, array $data, int $adminId): void
 {
+    site_editor_revision_snapshot_section($sectionId, 'section_update', 'Before section update');
+
     $stmt = db()->prepare(
         'UPDATE site_sections
          SET eyebrow = :eyebrow,
@@ -680,6 +686,7 @@ function site_editor_theme_settings(): array
 function site_editor_update_theme_settings(array $input, int $adminId): void
 {
     $allowed = site_editor_default_theme_settings();
+    site_editor_revision_snapshot_theme_group('legacy_theme', site_editor_theme_settings(), 'legacy_theme_update', 'Before legacy theme settings update');
     $stmt = db()->prepare(
         'INSERT INTO site_theme_settings (setting_key, setting_value, created_at, updated_at)
          VALUES (:setting_key, :setting_value, UTC_TIMESTAMP(), UTC_TIMESTAMP())
@@ -692,6 +699,42 @@ function site_editor_update_theme_settings(array $input, int $adminId): void
     }
 
     audit_log('cms.theme_updated', ['settings' => array_keys($allowed)], 'admin', null, $adminId);
+}
+
+function site_editor_revision_snapshot_section(int $sectionId, string $actionType, string $label): void
+{
+    if (!is_file(__DIR__ . '/site_revisions.php')) {
+        return;
+    }
+
+    require_once __DIR__ . '/site_revisions.php';
+    if (function_exists('cms_revision_snapshot_section')) {
+        cms_revision_snapshot_section($sectionId, $actionType, $label);
+    }
+}
+
+function site_editor_revision_snapshot_page(int $pageId, string $actionType, string $label): void
+{
+    if (!is_file(__DIR__ . '/site_revisions.php')) {
+        return;
+    }
+
+    require_once __DIR__ . '/site_revisions.php';
+    if (function_exists('cms_revision_snapshot_page')) {
+        cms_revision_snapshot_page($pageId, $actionType, $label);
+    }
+}
+
+function site_editor_revision_snapshot_theme_group(string $group, array $settings, string $actionType, string $label): void
+{
+    if (!is_file(__DIR__ . '/site_revisions.php')) {
+        return;
+    }
+
+    require_once __DIR__ . '/site_revisions.php';
+    if (function_exists('cms_revision_snapshot_theme_group')) {
+        cms_revision_snapshot_theme_group($group, $settings, $actionType, $label);
+    }
 }
 
 function site_editor_seed_content(bool $updateExisting = false): array
@@ -1049,4 +1092,110 @@ function site_editor_safe_public_url(string $url): string
     }
 
     return '';
+}
+
+function cms_preview_enabled(): bool
+{
+    return (string)($_GET['cms_preview'] ?? '') === '1' && !is_post_request();
+}
+
+function cms_preview_selected_section(): string
+{
+    return cms_normalize_key((string)($_GET['cms_section'] ?? ''), 120);
+}
+
+function cms_preview_section_classes(?array $section): string
+{
+    if (!cms_preview_enabled() || $section === null) {
+        return '';
+    }
+
+    $sectionKey = cms_normalize_key((string)($section['section_key'] ?? ''), 120);
+    if ($sectionKey === '') {
+        return '';
+    }
+
+    $classes = ['cms-preview-section'];
+    if (cms_preview_selected_section() === $sectionKey) {
+        $classes[] = 'is-cms-preview-selected';
+    }
+
+    return ' ' . implode(' ', $classes);
+}
+
+function cms_preview_section_attrs(?array $section): string
+{
+    if (!cms_preview_enabled() || $section === null) {
+        return '';
+    }
+
+    $sectionKey = cms_normalize_key((string)($section['section_key'] ?? ''), 120);
+    if ($sectionKey === '') {
+        return '';
+    }
+
+    return ' data-cms-section="' . e($sectionKey) . '"';
+}
+
+function cms_admin_preview_edit_link(?array $section): string
+{
+    if (
+        !cms_preview_enabled() ||
+        $section === null ||
+        !function_exists('admin_is_logged_in') ||
+        !admin_is_logged_in()
+    ) {
+        return '';
+    }
+
+    $sectionId = (int)($section['id'] ?? 0);
+    if ($sectionId <= 0) {
+        return '';
+    }
+
+    return '<a class="cms-preview-edit-link" href="' . e(site_url('/admin/site-editor-section.php?id=' . $sectionId)) . '" target="_top" rel="noopener">Edit section</a>';
+}
+
+function cms_public_page_path_for_slug(string $slug): string
+{
+    return match (cms_normalize_page_slug($slug)) {
+        'home' => '/index.php',
+        'product' => '/product.php',
+        'pricing' => '/pricing.php',
+        'pilot_review' => '/pilot-review.php',
+        'docs' => '/docs.php',
+        'contact' => '/contact.php',
+        'login' => '/login.php',
+        'register' => '/register.php',
+        'dashboard' => '/dashboard.php',
+        default => '/index.php',
+    };
+}
+
+function cms_public_preview_url(string $slug, ?string $sectionKey = null): string
+{
+    $path = cms_public_page_path_for_slug($slug);
+    $query = ['cms_preview' => '1'];
+    $sectionKey = cms_normalize_key((string)$sectionKey, 120);
+    if ($sectionKey !== '') {
+        $query['cms_section'] = $sectionKey;
+    }
+
+    return site_url($path . '?' . http_build_query($query));
+}
+
+function cms_builder_preview_url(string $slug, ?string $sectionKey = null): string
+{
+    $slug = cms_normalize_page_slug($slug);
+    if ($slug === '') {
+        $slug = 'home';
+    }
+
+    $query = ['page' => $slug, 'cms_preview' => '1'];
+    $sectionKey = cms_normalize_key((string)$sectionKey, 120);
+    if ($sectionKey !== '') {
+        $query['cms_section'] = $sectionKey;
+    }
+
+    return site_url('/admin/site-preview.php?' . http_build_query($query));
 }

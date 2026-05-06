@@ -21,7 +21,7 @@ try {
 
 render_header('Dashboard', 'SentinelHunter customer dashboard.');
 ?>
-<section class="hero">
+<section class="hero<?= e(cms_preview_section_classes($dashboardHero)) ?>"<?= cms_preview_section_attrs($dashboardHero) ?>>
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow"><?= e($dashboardEyebrow) ?></p>
@@ -42,6 +42,7 @@ render_header('Dashboard', 'SentinelHunter customer dashboard.');
             </div>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($dashboardHero) ?>
 </section>
 
 <?php if ($dashboardError !== ''): ?>

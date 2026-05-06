@@ -7,13 +7,14 @@ $content = site_content();
 $docs = $content['docs'];
 $docsHeroSection = editable_section('docs', 'hero');
 $docsHeroImage = render_editable_section_image($docsHeroSection, 'cms-section-image cms-section-image--hero');
+$docsBlocksSection = function_exists('cms_get_section') ? cms_get_section('docs', 'blocks') : null;
 $docsHeadlineLines = function_exists('site_editor_headline_lines')
     ? site_editor_headline_lines((string)($docs['headline'] ?? 'Documentation & Developer Guides. Build. Integrate. Secure.'), ['Documentation & Developer Guides.', 'Build. Integrate. Secure.'])
     : ['Documentation & Developer Guides.', 'Build. Integrate. Secure.'];
 
 render_header('Docs', 'SentinelHunter setup and security documentation overview.');
 ?>
-<section class="hero">
+<section class="hero<?= e(cms_preview_section_classes($docsHeroSection)) ?>"<?= cms_preview_section_attrs($docsHeroSection) ?>>
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow"><?= e($docs['eyebrow']) ?></p>
@@ -28,9 +29,10 @@ render_header('Docs', 'SentinelHunter setup and security documentation overview.
             <?= $docsHeroImage !== '' ? $docsHeroImage : '<div class="cyber-symbol cyber-symbol--lock"></div>' ?>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($docsHeroSection) ?>
 </section>
 
-<section class="section section-tight">
+<section class="section section-tight<?= e(cms_preview_section_classes($docsBlocksSection)) ?>"<?= cms_preview_section_attrs($docsBlocksSection) ?>>
     <div class="container docs-shell">
         <aside class="docs-sidebar glass-card" aria-label="Documentation categories">
             <?php foreach ($docs['categories'] as $category): ?>
@@ -83,6 +85,7 @@ Content-Type: application/json
             </article>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($docsBlocksSection) ?>
 </section>
 <?php
 render_footer();

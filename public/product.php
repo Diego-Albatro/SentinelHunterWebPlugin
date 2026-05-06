@@ -7,13 +7,14 @@ $content = site_content();
 $product = $content['product'];
 $productHeroSection = editable_section('product', 'hero');
 $productHeroImage = render_editable_section_image($productHeroSection, 'cms-section-image cms-section-image--hero');
+$productFeaturesSection = function_exists('cms_get_section') ? cms_get_section('product', 'features') : null;
 $productHeadlineLines = function_exists('site_editor_headline_lines')
     ? site_editor_headline_lines((string)($product['headline'] ?? 'One Platform. Total Visibility.'), ['One Platform.', 'Total Visibility.'])
     : ['One Platform.', 'Total Visibility.'];
 
 render_header('Product', 'SentinelHunter product overview.');
 ?>
-<section class="hero">
+<section class="hero<?= e(cms_preview_section_classes($productHeroSection)) ?>"<?= cms_preview_section_attrs($productHeroSection) ?>>
     <div class="container hero-grid">
         <div class="hero-copy">
             <p class="eyebrow"><?= e($product['eyebrow']) ?></p>
@@ -51,9 +52,10 @@ render_header('Product', 'SentinelHunter product overview.');
             <?php endif; ?>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($productHeroSection) ?>
 </section>
 
-<section class="section">
+<section class="section<?= e(cms_preview_section_classes($productFeaturesSection)) ?>"<?= cms_preview_section_attrs($productFeaturesSection) ?>>
     <div class="container">
         <div class="section-heading">
             <div>
@@ -73,6 +75,7 @@ render_header('Product', 'SentinelHunter product overview.');
             <?php endforeach; ?>
         </div>
     </div>
+    <?= cms_admin_preview_edit_link($productFeaturesSection) ?>
 </section>
 
 <section id="platform-overview" class="section platform-section">
