@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/builder_pro_validator.php';
 require_once __DIR__ . '/builder_pro_dynamic_tags.php';
+require_once __DIR__ . '/builder_pro_components.php';
+require_once __DIR__ . '/builder_pro_preview_css.php';
 
 function builder_pro_render_page(mixed $data, array $context = []): array
 {
@@ -21,8 +23,8 @@ function builder_pro_render_page(mixed $data, array $context = []): array
 
     $renderContext = builder_pro_render_context($data, $context);
     $state = ['css_rules' => [], 'media_rules' => [], 'warnings' => []];
-    $html = builder_pro_render_element($data['tree'], $renderContext, $state);
-    $css = builder_pro_render_css($state);
+    $html = '<div class="sbp-rendered-page sbp-editor-preview">' . builder_pro_render_element($data['tree'], $renderContext, $state) . '</div>';
+    $css = builder_pro_preview_css($renderContext) . "\n" . builder_pro_render_css($state);
 
     return [
         'ok' => true,
@@ -45,6 +47,7 @@ function builder_pro_render_context(array $data, array $context): array
     ], is_array($context['page'] ?? null) ? $context['page'] : []);
     $context['user'] = is_array($context['user'] ?? null) ? $context['user'] : [];
     $context['license'] = is_array($context['license'] ?? null) ? $context['license'] : [];
+    $context['builder_pro_preview'] = !empty($context['builder_pro_preview']);
 
     return $context;
 }
@@ -68,12 +71,21 @@ function builder_pro_render_element(array $element, array $context, array &$stat
 
     $classes = builder_pro_element_classes($element);
     builder_pro_collect_element_css($element, $classes['id_class'], $state);
-    $attrs = builder_pro_element_attrs($element, $classes);
+    $attrs = builder_pro_element_attrs($element, $classes, $context);
 
     return match ($type) {
         'page' => '<div' . $attrs . '>' . $children . '</div>',
-        'section' => '<section' . $attrs . '>' . $children . '</section>',
-        'container', 'grid', 'column', 'repeater' => '<div' . $attrs . '>' . $children . '</div>',
+        'global_header' => '<div' . $attrs . '>' . $children . '</div>',
+        'header' => '<header' . $attrs . '>' . $children . '</header>',
+        'section' => builder_pro_render_section($attrs, $content, $children, $context),
+        'page_content' => '<main' . $attrs . '>' . $children . '</main>',
+        'container', 'grid', 'column' => '<div' . $attrs . '>' . $children . '</div>',
+        'repeater' => builder_pro_render_repeater($attrs, $content, $children, $context),
+        'global_footer' => '<div' . $attrs . '>' . $children . '</div>',
+        'footer' => '<footer' . $attrs . '>' . $children . '</footer>',
+        'footer_column' => '<div' . $attrs . '>' . $children . '</div>',
+        'footer_nav' => '<nav' . $attrs . '>' . $children . '</nav>',
+        'logo' => builder_pro_render_logo($attrs, $content, $context),
         'heading' => builder_pro_render_heading($attrs, $content, $context),
         'text', 'dynamic_text' => builder_pro_render_text($attrs, $content, $context),
         'image' => builder_pro_render_image($attrs, $content),
@@ -81,6 +93,8 @@ function builder_pro_render_element(array $element, array $context, array &$stat
         'link' => builder_pro_render_link($attrs, $content, $context),
         'icon' => builder_pro_render_icon($attrs, $content, $context),
         'nav' => builder_pro_render_nav($attrs, $content, $children, $context),
+        'nav_item' => builder_pro_render_nav_item($attrs, $content, $context),
+        'social_link' => builder_pro_render_nav_item($attrs, $content, $context),
         'form' => builder_pro_render_form_placeholder($attrs, $content, $children, $context),
         'pricing_card' => builder_pro_render_pricing_card($attrs, $content, $context),
         'faq' => builder_pro_render_faq($attrs, $content, $context),
@@ -111,7 +125,7 @@ function builder_pro_element_classes(array $element): array
     return ['id_class' => 'sbp-id-' . $id, 'class_attr' => implode(' ', array_unique($classes))];
 }
 
-function builder_pro_element_attrs(array $element, array $classes): string
+function builder_pro_element_attrs(array $element, array $classes, array $context = []): string
 {
     $settings = is_array($element['settings'] ?? null) ? $element['settings'] : [];
     $advanced = is_array($settings['advanced'] ?? null) ? $settings['advanced'] : [];
@@ -122,8 +136,36 @@ function builder_pro_element_attrs(array $element, array $classes): string
     if (isset($advanced['anchor_id']) && is_string($advanced['anchor_id']) && preg_match('/^[a-zA-Z][a-zA-Z0-9_-]{0,119}$/', $advanced['anchor_id'])) {
         $attrs['id'] = $advanced['anchor_id'];
     }
+    if (!empty($context['builder_pro_preview'])) {
+        $attrs['data-sbp-node-id'] = (string)($element['id'] ?? '');
+        $attrs['data-sbp-node-type'] = (string)($element['type'] ?? '');
+        $attrs['data-sbp-node-name'] = (string)($element['name'] ?? '');
+        $attrs['data-sbp-editable'] = '1';
+    }
 
     return builder_pro_attrs($attrs);
+}
+
+function builder_pro_inline_field_attrs(array $context, string $field): string
+{
+    if (empty($context['builder_pro_preview'])) {
+        return '';
+    }
+
+    return builder_pro_attrs([
+        'data-sbp-content-field' => $field,
+        'data-sbp-inline-editable' => '1',
+    ]);
+}
+
+function builder_pro_inline_text(array $context, string $field, string $text): string
+{
+    $escaped = builder_pro_escape($text);
+    if (empty($context['builder_pro_preview'])) {
+        return $escaped;
+    }
+
+    return '<span' . builder_pro_inline_field_attrs($context, $field) . '>' . $escaped . '</span>';
 }
 
 function builder_pro_render_heading(string $attrs, array $content, array $context): string
@@ -132,12 +174,12 @@ function builder_pro_render_heading(string $attrs, array $content, array $contex
     $level = max(1, min(6, $level));
     $text = builder_pro_content_text($content, 'text', $context);
 
-    return '<h' . $level . $attrs . '>' . builder_pro_escape($text) . '</h' . $level . '>';
+    return '<h' . $level . $attrs . '>' . builder_pro_inline_text($context, 'text', $text) . '</h' . $level . '>';
 }
 
 function builder_pro_render_text(string $attrs, array $content, array $context): string
 {
-    return '<p' . $attrs . '>' . builder_pro_escape(builder_pro_content_text($content, 'text', $context)) . '</p>';
+    return '<p' . $attrs . '>' . builder_pro_inline_text($context, 'text', builder_pro_content_text($content, 'text', $context)) . '</p>';
 }
 
 function builder_pro_render_image(string $attrs, array $content): string
@@ -159,7 +201,7 @@ function builder_pro_render_button(string $attrs, array $content, array $context
     }
     $text = builder_pro_content_text($content, 'button_text', $context, 'Learn More');
 
-    return '<a' . $attrs . builder_pro_attrs(['href' => $url]) . '>' . builder_pro_escape($text) . '</a>';
+    return '<a' . $attrs . builder_pro_attrs(['href' => $url]) . '>' . builder_pro_inline_text($context, 'button_text', $text) . '</a>';
 }
 
 function builder_pro_render_link(string $attrs, array $content, array $context): string
@@ -170,7 +212,7 @@ function builder_pro_render_link(string $attrs, array $content, array $context):
     }
     $text = builder_pro_content_text($content, 'text', $context, 'Link');
 
-    return '<a' . $attrs . builder_pro_attrs(['href' => $url]) . '>' . builder_pro_escape($text) . '</a>';
+    return '<a' . $attrs . builder_pro_attrs(['href' => $url]) . '>' . builder_pro_inline_text($context, 'text', $text) . '</a>';
 }
 
 function builder_pro_render_icon(string $attrs, array $content, array $context): string
@@ -178,6 +220,40 @@ function builder_pro_render_icon(string $attrs, array $content, array $context):
     $icon = builder_pro_content_text($content, 'text', $context, '*');
 
     return '<span' . $attrs . ' aria-hidden="true">' . builder_pro_escape($icon) . '</span>';
+}
+
+function builder_pro_render_logo(string $attrs, array $content, array $context): string
+{
+    $url = (string)($content['url'] ?? '/');
+    if (!builder_pro_validate_url($url)) {
+        $url = '/';
+    }
+    $text = builder_pro_content_text($content, 'text', $context, 'SentinelHunter');
+    $tagline = builder_pro_content_text($content, 'tagline', $context);
+    $imagePath = (string)($content['image_path'] ?? '');
+    $alt = (string)($content['alt_text'] ?? $text);
+
+    $inner = '';
+    if ($imagePath !== '' && builder_pro_validate_media_path($imagePath)) {
+        $inner .= '<img src="' . builder_pro_escape_attr($imagePath) . '" alt="' . builder_pro_escape_attr($alt) . '" loading="lazy">';
+    }
+    $inner .= '<span class="sbp-logo-copy"><strong' . builder_pro_inline_field_attrs($context, 'text') . '>' . builder_pro_escape($text) . '</strong>';
+    if ($tagline !== '') {
+        $inner .= '<small' . builder_pro_inline_field_attrs($context, 'tagline') . '>' . builder_pro_escape($tagline) . '</small>';
+    }
+
+    return '<a' . $attrs . builder_pro_attrs(['href' => $url]) . '>' . $inner . '</span></a>';
+}
+
+function builder_pro_render_nav_item(string $attrs, array $content, array $context): string
+{
+    $url = (string)($content['url'] ?? $content['link_url'] ?? $content['button_url'] ?? '#');
+    if (!builder_pro_validate_url($url)) {
+        $url = '#';
+    }
+    $text = builder_pro_content_text($content, 'text', $context, 'Link');
+
+    return '<a' . $attrs . builder_pro_attrs(['href' => $url]) . '>' . builder_pro_inline_text($context, 'text', $text) . '</a>';
 }
 
 function builder_pro_render_nav(string $attrs, array $content, string $children, array $context): string
@@ -192,7 +268,7 @@ function builder_pro_render_nav(string $attrs, array $content, string $children,
         if (!builder_pro_validate_url($url)) {
             continue;
         }
-        $html .= '<a href="' . builder_pro_escape_attr($url) . '">' . builder_pro_escape(builder_pro_resolve_dynamic_tags((string)($item['label'] ?? 'Link'), $context)) . '</a>';
+        $html .= '<a href="' . builder_pro_escape_attr($url) . '">' . builder_pro_inline_text($context, 'text', builder_pro_resolve_dynamic_tags((string)($item['label'] ?? 'Link'), $context)) . '</a>';
     }
 
     return '<nav' . $attrs . '>' . $html . $children . '</nav>';
@@ -205,12 +281,37 @@ function builder_pro_render_form_placeholder(string $attrs, array $content, stri
     return '<div' . $attrs . ' role="group" aria-label="' . builder_pro_escape_attr($label) . '">' . $children . '</div>';
 }
 
+function builder_pro_render_section(string $attrs, array $content, string $children, array $context): string
+{
+    $component = '';
+    $sourceJson = is_array($content['source_content_json'] ?? null) ? $content['source_content_json'] : [];
+    $sourceType = builder_pro_component_key((string)($content['source_section_type'] ?? ''));
+    if ($sourceJson !== [] && $sourceType !== '') {
+        $component = builder_pro_render_component_by_type($sourceType, $sourceJson, $context);
+    }
+
+    return '<section' . $attrs . '>' . $children . $component . '</section>';
+}
+
+function builder_pro_render_repeater(string $attrs, array $content, string $children, array $context): string
+{
+    $componentType = (string)($content['component_type'] ?? '');
+    if ($componentType !== '') {
+        $component = builder_pro_render_component_by_type($componentType, $content, $context);
+        if ($component !== '') {
+            return '<div' . $attrs . '>' . $component . '</div>';
+        }
+    }
+
+    return '<div' . $attrs . '>' . $children . '</div>';
+}
+
 function builder_pro_render_pricing_card(string $attrs, array $content, array $context): string
 {
     $name = builder_pro_content_text($content, 'name', $context, 'Plan');
     $price = builder_pro_content_text($content, 'price', $context, 'Manual');
     $features = is_array($content['features'] ?? null) ? $content['features'] : [];
-    $html = '<article' . $attrs . '><h3>' . builder_pro_escape($name) . '</h3><strong>' . builder_pro_escape($price) . '</strong><ul>';
+    $html = '<article' . $attrs . '><h3>' . builder_pro_inline_text($context, 'name', $name) . '</h3><strong' . builder_pro_inline_field_attrs($context, 'price') . '>' . builder_pro_escape($price) . '</strong><ul>';
     foreach ($features as $feature) {
         if (is_scalar($feature)) {
             $html .= '<li>' . builder_pro_escape(builder_pro_resolve_dynamic_tags((string)$feature, $context)) . '</li>';
@@ -223,16 +324,8 @@ function builder_pro_render_pricing_card(string $attrs, array $content, array $c
 function builder_pro_render_faq(string $attrs, array $content, array $context): string
 {
     $items = is_array($content['items'] ?? null) ? $content['items'] : [];
-    $html = '<div' . $attrs . '>';
-    foreach ($items as $item) {
-        if (!is_array($item)) {
-            continue;
-        }
-        $html .= '<details><summary>' . builder_pro_escape(builder_pro_resolve_dynamic_tags((string)($item['question'] ?? ''), $context)) . '</summary><p>'
-            . builder_pro_escape(builder_pro_resolve_dynamic_tags((string)($item['answer'] ?? ''), $context)) . '</p></details>';
-    }
 
-    return $html . '</div>';
+    return '<div' . $attrs . '>' . builder_pro_render_faq_component($items, $context) . '</div>';
 }
 
 function builder_pro_render_testimonial(string $attrs, array $content, array $context): string
@@ -246,15 +339,13 @@ function builder_pro_render_testimonial(string $attrs, array $content, array $co
 
 function builder_pro_render_code_snippet(string $attrs, array $content): string
 {
-    $code = (string)($content['code'] ?? $content['text'] ?? '');
-    $language = preg_replace('/[^a-zA-Z0-9_+-]/', '', (string)($content['language'] ?? 'text')) ?: 'text';
-
-    return '<pre' . $attrs . '><code class="language-' . builder_pro_escape_attr($language) . '">' . builder_pro_escape($code) . '</code></pre>';
+    return '<div' . $attrs . '>' . builder_pro_render_code_snippet_component($content) . '</div>';
 }
 
 function builder_pro_content_text(array $content, string $key, array $context, string $fallback = ''): string
 {
-    $value = (string)($content[$key] ?? $fallback);
+    $rawValue = $content[$key] ?? $fallback;
+    $value = is_array($rawValue) || is_object($rawValue) ? $fallback : (string)$rawValue;
     if (isset($content['dynamic_tag']) && is_string($content['dynamic_tag']) && $value === '') {
         $value = '{{' . trim($content['dynamic_tag'], '{} ') . '}}';
     }
