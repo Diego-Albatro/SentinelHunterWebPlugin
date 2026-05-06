@@ -1,0 +1,282 @@
+{
+  "schema_version": "1.0",
+  "page": {
+    "slug": "home",
+    "title": "SentinelHunter Security Scanner",
+    "status": "draft"
+  },
+  "globals": {
+    "header_id": "global_header_main",
+    "footer_id": "global_footer_main",
+    "theme_tokens": {
+      "primary_color": "#ff2525",
+      "background_color": "#050505",
+      "surface_color": "#111111",
+      "text_color": "#ffffff"
+    }
+  },
+  "breakpoints": {
+    "desktop": {
+      "label": "Desktop",
+      "min_width": 1025
+    },
+    "tablet": {
+      "label": "Tablet",
+      "min_width": 681,
+      "max_width": 1024
+    },
+    "mobile": {
+      "label": "Mobile",
+      "max_width": 680
+    }
+  },
+  "tree": {
+    "id": "page_home",
+    "type": "page",
+    "name": "Home Page",
+    "settings": {
+      "content": {},
+      "style": {
+        "display": "block",
+        "background_color": "#050505"
+      },
+      "advanced": {
+        "custom_classes": [
+          "builder-page"
+        ]
+      },
+      "responsive": {}
+    },
+    "children": [
+      {
+        "id": "section_hero",
+        "type": "section",
+        "name": "Hero",
+        "settings": {
+          "content": {},
+          "style": {
+            "display": "flex",
+            "flex_direction": "column",
+            "gap": "24px",
+            "background_color": "#050505"
+          },
+          "advanced": {
+            "padding": {
+              "top": "96px",
+              "right": "24px",
+              "bottom": "72px",
+              "left": "24px"
+            },
+            "anchor_id": "home-hero"
+          },
+          "responsive": {
+            "mobile": {
+              "style": {
+                "gap": "18px"
+              },
+              "advanced": {
+                "padding": {
+                  "top": "72px",
+                  "right": "18px",
+                  "bottom": "56px",
+                  "left": "18px"
+                }
+              }
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "container_hero_inner",
+            "type": "container",
+            "name": "Hero Inner",
+            "settings": {
+              "content": {},
+              "style": {
+                "display": "grid",
+                "grid_template_columns": "repeat(2, minmax(0, 1fr))",
+                "gap": "32px",
+                "align_items": "center"
+              },
+              "advanced": {
+                "custom_classes": [
+                  "container"
+                ]
+              },
+              "responsive": {
+                "mobile": {
+                  "style": {
+                    "grid_template_columns": "1fr"
+                  }
+                }
+              }
+            },
+            "children": [
+              {
+                "id": "column_hero_copy",
+                "type": "column",
+                "name": "Hero Copy",
+                "settings": {
+                  "content": {},
+                  "style": {
+                    "display": "flex",
+                    "flex_direction": "column",
+                    "gap": "16px"
+                  },
+                  "advanced": {},
+                  "responsive": {}
+                },
+                "children": [
+                  {
+                    "id": "heading_hero_title",
+                    "type": "heading",
+                    "name": "Hero Heading",
+                    "settings": {
+                      "content": {
+                        "text": "Secure. Detect. Respond with {{site.name}}."
+                      },
+                      "style": {
+                        "color": "#ffffff",
+                        "typography": {
+                          "weight": "800",
+                          "size": "64px"
+                        }
+                      },
+                      "advanced": {},
+                      "responsive": {
+                        "mobile": {
+                          "style": {
+                            "typography": {
+                              "size": "42px"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "children": []
+                  },
+                  {
+                    "id": "text_hero_body",
+                    "type": "text",
+                    "name": "Hero Body",
+                    "settings": {
+                      "content": {
+                        "text": "Run authorized security reviews with API, JavaScript, parameter, and Auth/BOLA readiness coverage."
+                      },
+                      "style": {
+                        "color": "#d7d7d7"
+                      },
+                      "advanced": {},
+                      "responsive": {}
+                    },
+                    "children": []
+                  },
+                  {
+                    "id": "button_hero_cta",
+                    "type": "button",
+                    "name": "Primary CTA",
+                    "settings": {
+                      "content": {
+                        "button_text": "Start Pilot Review",
+                        "button_url": "/pilot-review.php"
+                      },
+                      "style": {
+                        "background_color": "#ff2525",
+                        "color": "#ffffff",
+                        "radius": "10px"
+                      },
+                      "advanced": {},
+                      "responsive": {}
+                    },
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "column_hero_media",
+                "type": "column",
+                "name": "Hero Media",
+                "settings": {
+                  "content": {},
+                  "style": {
+                    "display": "flex",
+                    "justify_content": "center",
+                    "align_items": "center"
+                  },
+                  "advanced": {},
+                  "responsive": {}
+                },
+                "children": [
+                  {
+                    "id": "image_hero_visual",
+                    "type": "image",
+                    "name": "Hero Visual",
+                    "settings": {
+                      "content": {
+                        "image_path": "/assets/img/sentinel-shield.webp",
+                        "alt_text": "SentinelHunter shield visual"
+                      },
+                      "style": {
+                        "radius": "24px",
+                        "shadow": {
+                          "preset": "glow"
+                        }
+                      },
+                      "advanced": {},
+                      "responsive": {}
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "section_faq",
+        "type": "section",
+        "name": "FAQ",
+        "settings": {
+          "content": {},
+          "style": {
+            "display": "grid",
+            "gap": "18px"
+          },
+          "advanced": {
+            "padding": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          },
+          "responsive": {}
+        },
+        "children": [
+          {
+            "id": "faq_license",
+            "type": "faq",
+            "name": "License FAQ",
+            "settings": {
+              "content": {
+                "items": [
+                  {
+                    "question": "How do I set my license?",
+                    "answer": "Use the license portal key provided after approval."
+                  }
+                ]
+              },
+              "style": {
+                "radius": "14px"
+              },
+              "advanced": {},
+              "responsive": {}
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}
