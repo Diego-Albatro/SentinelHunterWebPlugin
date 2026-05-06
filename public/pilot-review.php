@@ -10,7 +10,7 @@ $pilotHeadline = (string)editable_section_value($pilotHero, 'title', 'See what y
 $pilotHeadlineLines = function_exists('site_editor_headline_lines')
     ? site_editor_headline_lines($pilotHeadline, ['See what your', 'pilot revealed.'])
     : ['See what your', 'pilot revealed.'];
-$pilotTimelineSection = function_exists('cms_get_first_section_by_type') ? cms_get_first_section_by_type('pilot_review', 'timeline') : null;
+$pilotTimelineSection = function_exists('cms_get_first_section_by_type') ? (cms_get_first_section_by_type('pilot_review', 'timeline') ?? cms_get_first_section_by_type('pilot_review', 'process_timeline')) : null;
 $pilotTimelineJson = function_exists('cms_decode_content_json') ? cms_decode_content_json($pilotTimelineSection, []) : [];
 $pilotTimeline = is_array($pilotTimelineJson) && function_exists('site_editor_first_json_list') ? site_editor_first_json_list($pilotTimelineJson, ['items', 'timeline']) : [];
 if ($pilotTimeline === []) {
@@ -226,4 +226,5 @@ render_header('Pilot Review', 'SentinelHunter Pilot Security Review offer.');
     </div>
 </section>
 <?php
+echo render_cms_extra_blocks('pilot_review', ['hero', 'details', (string)($pilotTimelineSection['section_key'] ?? '')]);
 render_footer();

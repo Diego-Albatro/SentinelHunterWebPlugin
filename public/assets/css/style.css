@@ -997,6 +997,33 @@ h3 {
     font-size: 0.88rem;
 }
 
+.cms-block {
+    position: relative;
+}
+
+.cms-block-grid {
+    margin-top: 2rem;
+}
+
+.cms-block__mini-stats {
+    margin-top: 2rem;
+}
+
+.cms-code-card {
+    padding: 1.25rem;
+}
+
+.cms-code-card__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+}
+
+.is-highlighted-column {
+    color: var(--primary) !important;
+}
+
 .search-box {
     display: flex;
     align-items: center;
@@ -2623,6 +2650,14 @@ h3 {
     border-radius: 8px;
     padding: 1rem;
     background: rgba(255, 255, 255, 0.04);
+}
+
+.builder-row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding-right: 2.4rem;
 }
 
 .builder-row-remove {

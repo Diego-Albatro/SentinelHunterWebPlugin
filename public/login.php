@@ -99,4 +99,5 @@ render_header('Login', 'Login to SentinelHunter.');
     <?= cms_admin_preview_edit_link($loginHero) ?>
 </section>
 <?php
+echo render_cms_extra_blocks('login', ['hero']);
 render_footer();

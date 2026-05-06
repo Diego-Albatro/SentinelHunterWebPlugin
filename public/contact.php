@@ -161,4 +161,5 @@ render_header('Contact', 'Contact SentinelHunter.');
     </div>
 </section>
 <?php
+echo render_cms_extra_blocks('contact', ['hero']);
 render_footer();

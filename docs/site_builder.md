@@ -94,6 +94,8 @@ CMS-4 adds global brand and style controls. See `docs/theme_builder.md` for edit
 
 CMS-5 adds revision history and restore support. See `docs/revision_history.md` for snapshot timing, restore rules, and limitations.
 
+CMS-6 adds an advanced block library with richer marketing, pricing, FAQ, comparison, timeline, testimonial, dashboard, docs, contact, trust badge, and escaped code-snippet blocks. See `docs/block_library.md` for templates, structured editing rules, public rendering behavior, and safety constraints.
+
 ## Limits
 
 CMS-2/CMS-3 is not a full Elementor clone. It does not include:

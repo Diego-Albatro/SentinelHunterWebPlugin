@@ -173,9 +173,48 @@
                     updateNames();
                 }
             }
+
+            if (target.matches('[data-builder-move-row]')) {
+                const row = target.closest('[data-builder-row]');
+                if (!row) {
+                    return;
+                }
+
+                const direction = target.getAttribute('data-builder-move-row');
+                if (direction === 'up' && row.previousElementSibling && row.previousElementSibling.matches('[data-builder-row]')) {
+                    repeater.insertBefore(row, row.previousElementSibling);
+                }
+
+                if (direction === 'down' && row.nextElementSibling && row.nextElementSibling.matches('[data-builder-row]')) {
+                    repeater.insertBefore(row.nextElementSibling, row);
+                }
+
+                updateNames();
+            }
         });
 
         repeater.addEventListener('input', updateNames);
+    });
+
+    document.querySelectorAll('[data-copy-code]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const card = button.closest('.code-card');
+            const code = card ? card.querySelector('code') : null;
+            if (!code || !navigator.clipboard) {
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(code.textContent || '');
+                const original = button.textContent;
+                button.textContent = 'Copied';
+                window.setTimeout(() => {
+                    button.textContent = original;
+                }, 1400);
+            } catch (_) {
+                button.textContent = 'Copy failed';
+            }
+        });
     });
 
     document.querySelectorAll('[data-builder-list]').forEach((list) => {

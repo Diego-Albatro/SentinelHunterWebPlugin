@@ -109,6 +109,18 @@ function render_editable_section_image(?array $section, string $class = 'cms-sec
     return '<img class="' . e($class) . '" src="' . e(asset_url($path)) . '" alt="">';
 }
 
+function render_cms_extra_blocks(string $pageSlug, array $skipSectionKeys = []): string
+{
+    if (defined('SITE_EDITOR_DISABLE_DB') || !is_file(__DIR__ . '/site_editor.php') || !is_file(__DIR__ . '/block_library.php')) {
+        return '';
+    }
+
+    require_once __DIR__ . '/site_editor.php';
+    require_once __DIR__ . '/block_library.php';
+
+    return function_exists('render_cms_page_extra_blocks') ? render_cms_page_extra_blocks($pageSlug, $skipSectionKeys) : '';
+}
+
 function current_public_page_slug(): string
 {
     return match (current_page()) {

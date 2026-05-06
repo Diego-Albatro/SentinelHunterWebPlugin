@@ -88,4 +88,5 @@ Content-Type: application/json
     <?= cms_admin_preview_edit_link($docsBlocksSection) ?>
 </section>
 <?php
+echo render_cms_extra_blocks('docs', ['hero', (string)($docsBlocksSection['section_key'] ?? '')]);
 render_footer();

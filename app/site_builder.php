@@ -1,9 +1,13 @@
 <?php
 declare(strict_types=1);
 
+if (is_file(__DIR__ . '/block_library.php')) {
+    require_once __DIR__ . '/block_library.php';
+}
+
 function site_builder_templates(): array
 {
-    return [
+    $templates = [
         'hero' => [
             'label' => 'Hero',
             'section_type' => 'hero',
@@ -159,6 +163,12 @@ function site_builder_templates(): array
             'content_json' => [],
         ],
     ];
+
+    if (function_exists('block_library_templates')) {
+        return array_merge($templates, block_library_templates());
+    }
+
+    return $templates;
 }
 
 function site_builder_template(string $templateKey): ?array
@@ -337,6 +347,13 @@ function site_builder_reorder_sections(int $pageId, array $orderedIds, int $admi
 
 function site_builder_structured_data_from_post(array $input, string $sectionType): array
 {
+    if (function_exists('block_library_structured_data_from_post')) {
+        $advanced = block_library_structured_data_from_post($input, $sectionType);
+        if ($advanced !== []) {
+            return $advanced;
+        }
+    }
+
     if ($sectionType === 'cards') {
         if (isset($input['pricing_cards']) && is_array($input['pricing_cards'])) {
             return ['cards' => site_builder_pricing_cards_from_post($input)];
@@ -412,7 +429,13 @@ function site_builder_table_from_post(array $input): array
         $rows[] = array_map('trim', explode('|', $line));
     }
 
-    return ['columns' => $columns, 'rows' => $rows];
+    $table = ['columns' => $columns, 'rows' => $rows];
+    $highlightedColumn = trim((string)($input['table_highlighted_column'] ?? ''));
+    if ($highlightedColumn !== '') {
+        $table['highlighted_column'] = substr($highlightedColumn, 0, 120);
+    }
+
+    return $table;
 }
 
 function site_builder_repeater_rows(array $input, string $group, array $fields): array
@@ -507,6 +530,13 @@ function site_builder_content_json_for_section(array $section, array $input): ar
 function site_builder_validate_structured_urls(array $input): array
 {
     $errors = [];
+    if (function_exists('block_library_validate_structured_urls')) {
+        $errors = array_merge($errors, block_library_validate_structured_urls($input));
+        if ($errors !== []) {
+            return $errors;
+        }
+    }
+
     foreach (['cards', 'pricing_cards'] as $group) {
         if (!isset($input[$group]) || !is_array($input[$group])) {
             continue;

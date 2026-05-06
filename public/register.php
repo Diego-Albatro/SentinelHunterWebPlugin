@@ -115,4 +115,5 @@ render_header('Register', 'Create a SentinelHunter customer account.');
     <?= cms_admin_preview_edit_link($registerHero) ?>
 </section>
 <?php
+echo render_cms_extra_blocks('register', ['hero']);
 render_footer();

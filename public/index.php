@@ -128,4 +128,5 @@ render_header('Home', (string)$content['site']['tagline']);
     </div>
 </section>
 <?php
+echo render_cms_extra_blocks('home', ['hero', (string)($homeStatsSection['section_key'] ?? '')]);
 render_footer();

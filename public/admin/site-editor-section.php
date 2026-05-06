@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
 require_once __DIR__ . '/../../app/site_editor.php';
 require_once __DIR__ . '/../../app/site_builder.php';
+require_once __DIR__ . '/../../app/block_library.php';
 require_once __DIR__ . '/../../app/media_library.php';
 require_once __DIR__ . '/_admin_layout.php';
 
@@ -249,6 +250,83 @@ function builder_render_dashboard_rows(array $rows): void
     <?php
 }
 
+function builder_render_repeater_controls(): void
+{
+    ?>
+    <div class="builder-row-actions">
+        <button class="button button--ghost" type="button" data-builder-move-row="up">Up</button>
+        <button class="button button--ghost" type="button" data-builder-move-row="down">Down</button>
+        <button class="builder-row-remove" type="button" data-builder-remove-row aria-label="Remove row">x</button>
+    </div>
+    <?php
+}
+
+function builder_render_generic_rows(string $group, string $title, array $rows, array $fields, array $defaultRow = []): void
+{
+    if ($rows === []) {
+        $rows = [$defaultRow !== [] ? $defaultRow : array_fill_keys(array_column($fields, 'key'), '')];
+    }
+    ?>
+    <div class="builder-repeater" data-builder-repeater="<?= e($group) ?>">
+        <div class="builder-repeater__head"><h3><?= e($title) ?></h3><button class="button button--ghost" type="button" data-builder-add-row>Add Row</button></div>
+        <?php foreach ($rows as $row): ?>
+            <?php if (!is_array($row)) { continue; } ?>
+            <div class="builder-repeater-row" data-builder-row>
+                <?php builder_render_repeater_controls(); ?>
+                <div class="admin-form-grid">
+                    <?php foreach ($fields as $field): ?>
+                        <?php
+                        $key = (string)$field['key'];
+                        $label = (string)($field['label'] ?? $key);
+                        $type = (string)($field['type'] ?? 'text');
+                        $value = $type === 'lines'
+                            ? builder_textarea_lines($row[$key] ?? [])
+                            : (string)($row[$key] ?? '');
+                        ?>
+                        <label>
+                            <span><?= e($label) ?></span>
+                            <?php if ($type === 'textarea' || $type === 'lines'): ?>
+                                <textarea data-field="<?= e($key) ?>" rows="<?= e((string)($field['rows'] ?? 3)) ?>"><?= e($value) ?></textarea>
+                            <?php elseif ($type === 'select'): ?>
+                                <select data-field="<?= e($key) ?>">
+                                    <?php foreach ((array)($field['options'] ?? []) as $optionValue => $optionLabel): ?>
+                                        <option value="<?= e((string)$optionValue) ?>" <?= (string)$optionValue === $value ? 'selected' : '' ?>><?= e((string)$optionLabel) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php else: ?>
+                                <input type="text" data-field="<?= e($key) ?>" value="<?= e($value) ?>">
+                            <?php endif; ?>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+function builder_render_code_snippet_panel(array $json): void
+{
+    $snippet = [
+        'label' => (string)($json['label'] ?? 'Code snippet'),
+        'language' => (string)($json['language'] ?? 'text'),
+        'code' => (string)($json['code'] ?? ''),
+        'copy_label' => (string)($json['copy_label'] ?? 'Copy'),
+    ];
+    ?>
+    <div class="builder-repeater">
+        <h3>Code Snippet</h3>
+        <div class="admin-form-grid">
+            <label><span>Label</span><input type="text" name="code_snippet[label]" value="<?= e($snippet['label']) ?>"></label>
+            <label><span>Language label</span><input type="text" name="code_snippet[language]" value="<?= e($snippet['language']) ?>"></label>
+            <label><span>Copy button label</span><input type="text" name="code_snippet[copy_label]" value="<?= e($snippet['copy_label']) ?>"></label>
+        </div>
+        <label><span>Escaped code text</span><textarea name="code_snippet[code]" rows="10" spellcheck="false"><?= e($snippet['code']) ?></textarea></label>
+        <p class="form-note">Code snippets are rendered with HTML escaping and are never executed.</p>
+    </div>
+    <?php
+}
+
 render_admin_header('Edit Section');
 ?>
 <section class="admin-hero">
@@ -345,7 +423,97 @@ render_admin_header('Edit Section');
             $type = (string)$section['section_type'];
             $isPricingCards = $type === 'pricing_cards' || ($type === 'cards' && (string)$section['page_slug'] === 'pricing');
             $isCardGrid = in_array($type, ['feature_grid', 'docs_blocks', 'contact_cards'], true) || ($type === 'cards' && !$isPricingCards);
-            if ($isCardGrid) {
+            if ($type === 'hero_split') {
+                builder_render_generic_rows('trust_badges', 'Trust Badges', builder_rows($sectionJson, ['trust_badges', 'badges']), [
+                    ['key' => 'icon', 'label' => 'Icon'],
+                    ['key' => 'label', 'label' => 'Label'],
+                    ['key' => 'body', 'label' => 'Body', 'type' => 'textarea'],
+                ], ['icon' => 'SH', 'label' => '', 'body' => '']);
+                builder_render_generic_rows('stats', 'Mini Stats', builder_rows($sectionJson, ['stats']), [
+                    ['key' => 'value', 'label' => 'Value'],
+                    ['key' => 'label', 'label' => 'Label'],
+                    ['key' => 'description', 'label' => 'Description'],
+                ], ['value' => '', 'label' => '', 'description' => '']);
+            } elseif ($type === 'security_feature_grid') {
+                builder_render_generic_rows('cards', 'Security Feature Cards', builder_rows($sectionJson, ['cards', 'features', 'items']), [
+                    ['key' => 'icon', 'label' => 'Icon'],
+                    ['key' => 'title', 'label' => 'Title'],
+                    ['key' => 'severity', 'label' => 'Severity / tag'],
+                    ['key' => 'link_text', 'label' => 'Link text'],
+                    ['key' => 'link_url', 'label' => 'Link URL'],
+                    ['key' => 'body', 'label' => 'Body', 'type' => 'textarea'],
+                ], ['icon' => '+', 'title' => '', 'severity' => '', 'link_text' => '', 'link_url' => '', 'body' => '']);
+            } elseif ($type === 'pricing_matrix') {
+                builder_render_generic_rows('pricing_matrix', 'Pricing Matrix Cards', builder_rows($sectionJson, ['cards', 'pricing_cards', 'items']), [
+                    ['key' => 'name', 'label' => 'Name'],
+                    ['key' => 'subtitle', 'label' => 'Subtitle'],
+                    ['key' => 'price', 'label' => 'Price'],
+                    ['key' => 'billing_note', 'label' => 'Billing note'],
+                    ['key' => 'badge', 'label' => 'Badge'],
+                    ['key' => 'highlighted', 'label' => 'Highlighted', 'type' => 'select', 'options' => ['0' => 'No', '1' => 'Yes']],
+                    ['key' => 'button_text', 'label' => 'Button text'],
+                    ['key' => 'button_url', 'label' => 'Button URL'],
+                    ['key' => 'features', 'label' => 'Features, one per line', 'type' => 'lines', 'rows' => 5],
+                ], ['name' => '', 'subtitle' => '', 'price' => '', 'billing_note' => '', 'badge' => '', 'highlighted' => '0', 'button_text' => '', 'button_url' => '', 'features' => []]);
+            } elseif ($type === 'faq_accordion') {
+                builder_render_generic_rows('faq_advanced', 'FAQ Items', builder_rows($sectionJson, ['items', 'faq']), [
+                    ['key' => 'question', 'label' => 'Question'],
+                    ['key' => 'category', 'label' => 'Category'],
+                    ['key' => 'answer', 'label' => 'Answer', 'type' => 'textarea'],
+                ], ['question' => '', 'category' => '', 'answer' => '']);
+            } elseif ($type === 'process_timeline') {
+                builder_render_generic_rows('process_timeline', 'Process Timeline Items', builder_rows($sectionJson, ['items', 'timeline']), [
+                    ['key' => 'icon', 'label' => 'Icon'],
+                    ['key' => 'step', 'label' => 'Step / day'],
+                    ['key' => 'title', 'label' => 'Title'],
+                    ['key' => 'duration', 'label' => 'Duration'],
+                    ['key' => 'status', 'label' => 'Status'],
+                    ['key' => 'body', 'label' => 'Body', 'type' => 'textarea'],
+                ], ['icon' => '1', 'step' => '', 'title' => '', 'duration' => '', 'status' => '', 'body' => '']);
+            } elseif ($type === 'testimonial_cards') {
+                builder_render_generic_rows('testimonials', 'Testimonials', builder_rows($sectionJson, ['testimonials', 'items']), [
+                    ['key' => 'quote', 'label' => 'Quote', 'type' => 'textarea'],
+                    ['key' => 'name', 'label' => 'Name'],
+                    ['key' => 'role', 'label' => 'Role / company'],
+                    ['key' => 'rating', 'label' => 'Rating'],
+                    ['key' => 'image', 'label' => 'Avatar image path'],
+                ], ['quote' => '', 'name' => '', 'role' => '', 'rating' => '', 'image' => '']);
+            } elseif ($type === 'metrics_dashboard') {
+                builder_render_generic_rows('metrics', 'Dashboard Metrics', builder_rows($sectionJson, ['panels', 'stats', 'items']), [
+                    ['key' => 'value', 'label' => 'Metric value'],
+                    ['key' => 'label', 'label' => 'Label'],
+                    ['key' => 'trend', 'label' => 'Trend'],
+                    ['key' => 'description', 'label' => 'Description', 'type' => 'textarea'],
+                ], ['value' => '', 'label' => '', 'trend' => '', 'description' => '']);
+            } elseif ($type === 'docs_resource_grid') {
+                builder_render_generic_rows('docs_resources', 'Docs Resource Cards', builder_rows($sectionJson, ['cards', 'blocks', 'items']), [
+                    ['key' => 'title', 'label' => 'Title'],
+                    ['key' => 'category', 'label' => 'Category'],
+                    ['key' => 'link_text', 'label' => 'Link text'],
+                    ['key' => 'link_url', 'label' => 'Link URL'],
+                    ['key' => 'body', 'label' => 'Body', 'type' => 'textarea'],
+                ], ['title' => '', 'category' => '', 'link_text' => '', 'link_url' => '', 'body' => '']);
+            } elseif ($type === 'contact_cta_panel') {
+                $contactCta = is_array($sectionJson['contact_cta'] ?? null) ? $sectionJson['contact_cta'] : $sectionJson;
+                ?>
+                <label><span>Support note</span><input type="text" name="contact_cta[support_note]" value="<?= e((string)($contactCta['support_note'] ?? '')) ?>"></label>
+                <?php
+                builder_render_generic_rows('contact_cards_advanced', 'Contact Cards', builder_rows($sectionJson, ['contact_cards', 'cards', 'items']), [
+                    ['key' => 'icon', 'label' => 'Icon'],
+                    ['key' => 'title', 'label' => 'Title'],
+                    ['key' => 'link_text', 'label' => 'Link text'],
+                    ['key' => 'link_url', 'label' => 'Link URL'],
+                    ['key' => 'body', 'label' => 'Body', 'type' => 'textarea'],
+                ], ['icon' => '@', 'title' => '', 'link_text' => '', 'link_url' => '', 'body' => '']);
+            } elseif ($type === 'trust_badge_row') {
+                builder_render_generic_rows('trust_badges', 'Trust Badges', builder_rows($sectionJson, ['badges', 'trust_badges']), [
+                    ['key' => 'icon', 'label' => 'Icon'],
+                    ['key' => 'label', 'label' => 'Label'],
+                    ['key' => 'body', 'label' => 'Body', 'type' => 'textarea'],
+                ], ['icon' => 'SH', 'label' => '', 'body' => '']);
+            } elseif ($type === 'code_snippet_panel') {
+                builder_render_code_snippet_panel($sectionJson);
+            } elseif ($isCardGrid) {
                 builder_render_card_rows(builder_rows($sectionJson, ['cards', 'features', 'blocks', 'items']));
             } elseif ($type === 'stats_strip') {
                 builder_render_stats_rows(builder_rows($sectionJson, ['stats', 'items']));
@@ -364,6 +532,10 @@ render_admin_header('Edit Section');
                     <label>
                         <span>Columns separated by |</span>
                         <input type="text" name="table_columns" value="<?= e(implode(' | ', array_map('strval', $sectionJson['columns'] ?? []))) ?>">
+                    </label>
+                    <label>
+                        <span>Highlighted/recommended column</span>
+                        <input type="text" name="table_highlighted_column" value="<?= e((string)($sectionJson['highlighted_column'] ?? '')) ?>">
                     </label>
                     <label>
                         <span>Rows, one row per line. Use | between cells.</span>

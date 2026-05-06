@@ -147,4 +147,5 @@ render_header('Product', 'SentinelHunter product overview.');
     </div>
 </section>
 <?php
+echo render_cms_extra_blocks('product', ['hero', (string)($productFeaturesSection['section_key'] ?? '')]);
 render_footer();

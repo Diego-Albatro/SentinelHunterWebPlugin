@@ -55,6 +55,11 @@ if (is_post_request() && $page !== null) {
 $sections = $page !== null ? site_editor_admin_sections_for_page((int)$page['id']) : [];
 $pages = cms_tables_available() ? site_editor_admin_pages() : [];
 $templates = site_builder_templates();
+$templateGroups = [];
+foreach ($templates as $templateKey => $template) {
+    $group = trim((string)($template['group'] ?? 'Core'));
+    $templateGroups[$group !== '' ? $group : 'Core'][$templateKey] = $template;
+}
 $publicUrl = cms_public_page_path_for_slug($slug);
 $publicPreviewUrl = cms_public_preview_url($slug);
 $previewUrl = cms_builder_preview_url($slug);
@@ -126,8 +131,16 @@ render_admin_header('Site Builder');
                 <label>
                     <span>Template</span>
                     <select name="template" required>
-                        <?php foreach ($templates as $templateKey => $template): ?>
-                            <option value="<?= e($templateKey) ?>"><?= e($template['label']) ?></option>
+                        <?php foreach ($templateGroups as $groupLabel => $groupTemplates): ?>
+                            <optgroup label="<?= e($groupLabel) ?>">
+                                <?php foreach ($groupTemplates as $templateKey => $template): ?>
+                                    <?php
+                                    $label = (string)($template['label'] ?? $templateKey);
+                                    $description = trim((string)($template['description'] ?? ''));
+                                    ?>
+                                    <option value="<?= e($templateKey) ?>"><?= e($description !== '' ? $label . ' - ' . $description : $label) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
                         <?php endforeach; ?>
                     </select>
                 </label>

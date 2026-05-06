@@ -6,7 +6,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
 $pricing = site_content()['pricing'];
 $pricingHeroSection = editable_section('pricing', 'hero');
 $pricingHeroImage = render_editable_section_image($pricingHeroSection, 'cms-section-image cms-section-image--hero');
-$pricingFaqSection = function_exists('cms_get_first_section_by_type') ? cms_get_first_section_by_type('pricing', 'faq') : null;
+$pricingFaqSection = function_exists('cms_get_first_section_by_type') ? (cms_get_first_section_by_type('pricing', 'faq') ?? cms_get_first_section_by_type('pricing', 'faq_accordion')) : null;
 $pricingFaqJson = function_exists('cms_decode_content_json') ? cms_decode_content_json($pricingFaqSection, []) : [];
 $pricingFaqs = is_array($pricingFaqJson) && function_exists('site_editor_first_json_list') ? site_editor_first_json_list($pricingFaqJson, ['items', 'faq']) : [];
 $dbPlans = active_plans();
@@ -141,4 +141,5 @@ render_header('Pricing', 'Introductory SentinelHunter security review pricing.')
     </div>
 </section>
 <?php
+echo render_cms_extra_blocks('pricing', ['hero', 'cards', (string)($pricingFaqSection['section_key'] ?? '')]);
 render_footer();

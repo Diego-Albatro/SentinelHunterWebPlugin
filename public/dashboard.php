@@ -87,4 +87,5 @@ render_header('Dashboard', 'SentinelHunter customer dashboard.');
 </div>
 </section>
 <?php
+echo render_cms_extra_blocks('dashboard', ['hero']);
 render_footer();

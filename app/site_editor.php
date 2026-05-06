@@ -211,7 +211,7 @@ function site_editor_public_content(array $fallback): array
         $content['product']['ctas'] = site_editor_section_buttons($productHero, $content['product']['ctas'] ?? []);
     }
 
-    $productFeatures = cms_get_section('product', 'features') ?? cms_get_first_section_by_type('product', 'feature_grid');
+    $productFeatures = cms_get_section('product', 'features') ?? cms_get_first_section_by_type('product', 'feature_grid') ?? cms_get_first_section_by_type('product', 'security_feature_grid');
     $featureJson = cms_decode_content_json($productFeatures, null);
     if (is_array($featureJson)) {
         $features = site_editor_first_json_list($featureJson, ['features', 'cards', 'items']);
@@ -227,7 +227,7 @@ function site_editor_public_content(array $fallback): array
         $content['pricing']['subtitle'] = (string)cms_section_value($pricingHero, 'subtitle', $content['pricing']['subtitle'] ?? '');
     }
 
-    $pricingCards = cms_get_section('pricing', 'cards') ?? cms_get_first_section_by_type('pricing', 'pricing_cards');
+    $pricingCards = cms_get_section('pricing', 'cards') ?? cms_get_first_section_by_type('pricing', 'pricing_cards') ?? cms_get_first_section_by_type('pricing', 'pricing_matrix');
     $pricingJson = cms_decode_content_json($pricingCards, null);
     if (is_array($pricingJson)) {
         $cards = site_editor_first_json_list($pricingJson, ['cards', 'pricing_cards', 'items']);
@@ -265,7 +265,7 @@ function site_editor_public_content(array $fallback): array
         $content['docs']['subtitle'] = (string)cms_section_value($docsHero, 'subtitle', $content['docs']['subtitle'] ?? '');
     }
 
-    $docsBlocks = cms_get_section('docs', 'blocks') ?? cms_get_first_section_by_type('docs', 'docs_blocks');
+    $docsBlocks = cms_get_section('docs', 'blocks') ?? cms_get_first_section_by_type('docs', 'docs_blocks') ?? cms_get_first_section_by_type('docs', 'docs_resource_grid');
     $docsJson = cms_decode_content_json($docsBlocks, null);
     if (is_array($docsJson)) {
         $blocks = site_editor_first_json_list($docsJson, ['blocks', 'cards', 'items']);
