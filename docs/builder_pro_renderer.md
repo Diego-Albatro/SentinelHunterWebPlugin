@@ -126,3 +126,12 @@ The renderer:
 ## Future Integration
 
 Builder-Pro-3 can use this renderer as the public rendering boundary and admin preview engine. Public pages should only integrate Builder Pro JSON after the admin builder shell, storage lifecycle, draft/publish flow, and fallback strategy are designed.
+
+## Builder-Pro-3H Preview Parity Layer
+
+Builder-Pro-3H adds a scoped preview parity layer through `app/builder_pro_preview_css.php` and `app/builder_pro_components.php`.
+
+- Preview CSS is scoped to `.sbp-rendered-page` and editor-only affordances are scoped to `.sbp-editor-preview`.
+- CMS-derived structured arrays render through component helpers instead of visible raw JSON.
+- Complex missing visuals use safe radar/dashboard/media placeholders.
+- Code snippets remain escaped and are never executed.
