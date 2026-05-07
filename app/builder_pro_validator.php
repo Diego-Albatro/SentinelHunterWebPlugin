@@ -116,6 +116,9 @@ function builder_pro_validate_element(mixed $element, string $path = 'element', 
         }
 
         foreach ($children as $index => $child) {
+            if (is_array($child) && is_string($type) && is_string($child['type'] ?? null) && !builder_pro_can_contain_child($type, (string)$child['type'])) {
+                $errors[] = "{$path}.children.{$index} cannot place {$child['type']} inside {$type}.";
+            }
             $errors = builder_pro_collect_errors($errors, builder_pro_validate_element($child, "{$path}.children.{$index}", $depth + 1));
         }
     }
@@ -327,7 +330,18 @@ function builder_pro_validate_advanced_settings(mixed $advanced, string $path): 
     }
 
     $errors = [];
-    $allowed = ['margin', 'padding', 'z_index', 'custom_classes', 'visibility', 'anchor_id'];
+    $allowed = [
+        'margin',
+        'padding',
+        'z_index',
+        'custom_classes',
+        'visibility',
+        'anchor_id',
+        'source_section_type',
+        'source_section_key',
+        'source_page_slug',
+        'source_section_id',
+    ];
     foreach ($advanced as $key => $value) {
         if (!is_string($key) || !in_array($key, $allowed, true)) {
             $errors[] = "{$path}.{$key} is not an approved advanced property.";
@@ -344,6 +358,10 @@ function builder_pro_validate_advanced_settings(mixed $advanced, string $path): 
             $errors = builder_pro_collect_errors($errors, builder_pro_validate_visibility($value, "{$path}.visibility"));
         } elseif ($key === 'anchor_id' && (!is_string($value) || !preg_match('/^[a-zA-Z][a-zA-Z0-9_-]{0,119}$/', $value))) {
             $errors[] = "{$path}.anchor_id must be a safe HTML id.";
+        } elseif (in_array($key, ['source_section_type', 'source_section_key', 'source_page_slug'], true) && (!is_string($value) || !preg_match('/^[a-z0-9_-]{0,120}$/', $value))) {
+            $errors[] = "{$path}.{$key} must be safe source metadata.";
+        } elseif ($key === 'source_section_id' && !(is_int($value) || (is_string($value) && preg_match('/^\d{0,20}$/', $value)))) {
+            $errors[] = "{$path}.source_section_id must be safe source metadata.";
         }
     }
 

@@ -222,6 +222,27 @@
         return found;
     }
 
+    function findParentInfo(id) {
+        let found = null;
+        function visit(parent) {
+            if (!parent || !Array.isArray(parent.children) || found) {
+                return;
+            }
+            parent.children.forEach((child, index) => {
+                if (found || !child || typeof child !== 'object') {
+                    return;
+                }
+                if (child.id === id) {
+                    found = { parent, index, siblings: parent.children };
+                    return;
+                }
+                visit(child);
+            });
+        }
+        visit(state.data.tree);
+        return found;
+    }
+
     function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, (character) => ({
             '&': '&amp;',
@@ -245,14 +266,28 @@
         }
         treeEl.innerHTML = '';
         walk(state.data.tree, (element, depth) => {
-            const button = document.createElement('button');
+            const row = document.createElement('div');
             const normalizedDepth = Math.min(depth, 6);
-            button.type = 'button';
-            button.className = 'sbp-tree-node sbp-depth-' + normalizedDepth + (element.id === state.selectedId ? ' is-selected' : '');
-            button.dataset.elementId = element.id || '';
-            button.innerHTML = '<span><span class="sbp-node-name">' + escapeHtml(element.name || element.type || 'Element') + '</span><span class="sbp-node-id">' + escapeHtml(element.id || '') + '</span></span><span class="sbp-type-badge">' + escapeHtml(element.type || '') + '</span>';
-            button.addEventListener('click', () => selectElement(element.id));
-            treeEl.appendChild(button);
+            row.className = 'sbp-tree-node sbp-depth-' + normalizedDepth + (element.id === state.selectedId ? ' is-selected' : '');
+            row.dataset.elementId = element.id || '';
+            row.dataset.sbpTreeNode = element.id || '';
+            row.dataset.sbpTreeNodeType = element.type || '';
+            row.draggable = depth > 0;
+            row.innerHTML = '<button class="sbp-tree-select" type="button"><span class="sbp-drag-handle" data-bp-drag-handle aria-hidden="true">::</span><span><span class="sbp-node-name">' + escapeHtml(element.name || element.type || 'Element') + '</span><span class="sbp-node-id">' + escapeHtml(element.id || '') + '</span></span><span class="sbp-type-badge">' + escapeHtml(element.type || '') + '</span></button><span class="sbp-tree-actions"><button type="button" data-bp-move-up="' + escapeHtml(element.id || '') + '" aria-label="Move up">Up</button><button type="button" data-bp-move-down="' + escapeHtml(element.id || '') + '" aria-label="Move down">Down</button></span>';
+            row.querySelector('.sbp-tree-select').addEventListener('click', () => selectElement(element.id));
+            row.addEventListener('dragstart', onTreeDragStart);
+            row.addEventListener('dragover', onTreeDragOver);
+            row.addEventListener('dragleave', onTreeDragLeave);
+            row.addEventListener('drop', onTreeDrop);
+            row.querySelector('[data-bp-move-up]').addEventListener('click', (event) => {
+                event.stopPropagation();
+                moveNodeSibling(element.id, 'up');
+            });
+            row.querySelector('[data-bp-move-down]').addEventListener('click', (event) => {
+                event.stopPropagation();
+                moveNodeSibling(element.id, 'down');
+            });
+            treeEl.appendChild(row);
         });
     }
 
@@ -488,8 +523,166 @@
         setStatus('Unsaved', 'unsaved');
     }
 
+    async function addWidgetToParent(widgetType, parentId, position) {
+        if (!parseJson()) {
+            return;
+        }
+        const targetParentId = parentId || state.selectedId || (state.data.tree && state.data.tree.id) || '';
+        if (!targetParentId) {
+            setStatus('Select a parent first', 'error');
+            return;
+        }
+        setStatus('Saving', 'saving');
+        const result = await api('add_node', {
+            page: state.page,
+            parent_node_id: targetParentId,
+            widget_type: widgetType,
+            position: position || 'end'
+        });
+        if (!result.ok) {
+            setStatus(result.message || 'Invalid drop', 'error');
+            return;
+        }
+        if (result.page) {
+            state.data = result.page;
+        }
+        state.dirty = false;
+        state.selectedId = result.node && result.node.id ? result.node.id : state.selectedId;
+        state.storageState = result.storage_state || 'storage_ready';
+        state.sourceLabel = result.source_label || state.sourceLabel;
+        updateStorageLabel();
+        syncJson();
+        renderTree();
+        fillFields(findElement(state.selectedId));
+        await refreshPreview();
+        highlightPreviewNode(state.selectedId);
+        setStatus('Saved', 'saved');
+    }
+
+    async function moveNode(nodeId, targetParentId, position, beforeNodeId, afterNodeId) {
+        if (!parseJson()) {
+            return;
+        }
+        setStatus('Saving', 'saving');
+        const result = await api('move_node', {
+            page: state.page,
+            node_id: nodeId,
+            target_parent_id: targetParentId,
+            position: position || 'end',
+            before_node_id: beforeNodeId || '',
+            after_node_id: afterNodeId || ''
+        });
+        if (!result.ok) {
+            setStatus(result.message || 'Invalid move', 'error');
+            return;
+        }
+        if (result.page) {
+            state.data = result.page;
+        }
+        state.dirty = false;
+        state.selectedId = result.node && result.node.id ? result.node.id : nodeId;
+        state.storageState = result.storage_state || 'storage_ready';
+        state.sourceLabel = result.source_label || state.sourceLabel;
+        updateStorageLabel();
+        syncJson();
+        renderTree();
+        fillFields(findElement(state.selectedId));
+        await refreshPreview();
+        highlightPreviewNode(state.selectedId);
+        setStatus('Saved', 'saved');
+    }
+
+    function moveNodeSibling(nodeId, direction) {
+        const info = findParentInfo(nodeId);
+        if (!info) {
+            setStatus('Element cannot be moved', 'error');
+            return;
+        }
+        if (direction === 'up') {
+            if (info.index <= 0) {
+                setStatus('Already first', 'error');
+                return;
+            }
+            moveNode(nodeId, info.parent.id || '', 'before', info.siblings[info.index - 1].id || '', '');
+            return;
+        }
+        if (info.index >= info.siblings.length - 1) {
+            setStatus('Already last', 'error');
+            return;
+        }
+        moveNode(nodeId, info.parent.id || '', 'after', '', info.siblings[info.index + 1].id || '');
+    }
+
+    function onTreeDragStart(event) {
+        const row = event.currentTarget;
+        if (!row || !row.dataset.elementId) {
+            return;
+        }
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('application/x-sbp-node-id', row.dataset.elementId);
+        row.classList.add('is-dragging');
+    }
+
+    function onTreeDragOver(event) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = Array.from(event.dataTransfer.types || []).includes('application/x-sbp-widget-type') ? 'copy' : 'move';
+        event.currentTarget.classList.add('is-drop-target');
+    }
+
+    function onTreeDragLeave(event) {
+        event.currentTarget.classList.remove('is-drop-target');
+    }
+
+    function onTreeDrop(event) {
+        event.preventDefault();
+        const row = event.currentTarget;
+        row.classList.remove('is-drop-target');
+        shell.querySelectorAll('.is-dragging').forEach((item) => item.classList.remove('is-dragging'));
+        const targetParentId = row.dataset.elementId || '';
+        const widgetType = event.dataTransfer.getData('application/x-sbp-widget-type');
+        if (widgetType) {
+            addWidgetToParent(widgetType, targetParentId, 'end');
+            return;
+        }
+        const nodeId = event.dataTransfer.getData('application/x-sbp-node-id');
+        if (nodeId && nodeId !== targetParentId) {
+            moveNode(nodeId, targetParentId, 'end', '', '');
+        }
+    }
+
     shell.querySelectorAll('[data-bp-tab-button]').forEach((button) => {
         button.addEventListener('click', () => showTab(button.dataset.bpTabButton));
+    });
+
+    shell.querySelectorAll('[data-sbp-widget-type]').forEach((card) => {
+        card.addEventListener('dragstart', (event) => {
+            event.dataTransfer.effectAllowed = 'copy';
+            event.dataTransfer.setData('application/x-sbp-widget-type', card.dataset.sbpWidgetType || '');
+            card.classList.add('is-dragging');
+        });
+        card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
+        card.addEventListener('click', () => addWidgetToParent(card.dataset.sbpWidgetType || '', state.selectedId || '', 'end'));
+    });
+
+    shell.querySelectorAll('[data-bp-selected-drop-zone]').forEach((zone) => {
+        zone.addEventListener('dragover', (event) => {
+            if (!Array.from(event.dataTransfer.types || []).includes('application/x-sbp-widget-type')) {
+                return;
+            }
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+            zone.classList.add('is-drop-target');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('is-drop-target'));
+        zone.addEventListener('drop', (event) => {
+            event.preventDefault();
+            zone.classList.remove('is-drop-target');
+            shell.querySelectorAll('.is-dragging').forEach((item) => item.classList.remove('is-dragging'));
+            const widgetType = event.dataTransfer.getData('application/x-sbp-widget-type');
+            if (widgetType) {
+                addWidgetToParent(widgetType, state.selectedId || '', 'end');
+            }
+        });
     });
 
     shell.querySelectorAll('[data-bp-field]').forEach((input) => {

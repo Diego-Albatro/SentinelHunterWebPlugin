@@ -10,7 +10,11 @@ function builder_pro_allowed_element_types(): array
 {
     return [
         'page',
+        'global_header',
+        'header',
+        'logo',
         'section',
+        'page_content',
         'container',
         'grid',
         'column',
@@ -21,6 +25,7 @@ function builder_pro_allowed_element_types(): array
         'link',
         'icon',
         'nav',
+        'nav_item',
         'form',
         'pricing_card',
         'faq',
@@ -28,6 +33,11 @@ function builder_pro_allowed_element_types(): array
         'code_snippet',
         'dynamic_text',
         'repeater',
+        'global_footer',
+        'footer',
+        'footer_column',
+        'footer_nav',
+        'social_link',
     ];
 }
 
@@ -35,14 +45,49 @@ function builder_pro_container_element_types(): array
 {
     return [
         'page',
+        'global_header',
+        'header',
         'section',
+        'page_content',
         'container',
         'grid',
         'column',
         'nav',
+        'footer_nav',
         'form',
         'repeater',
+        'global_footer',
+        'footer',
+        'footer_column',
     ];
+}
+
+function builder_pro_allowed_child_types(string $parentType): array
+{
+    $rules = [
+        'page' => ['global_header', 'page_content', 'global_footer', 'section', 'container'],
+        'global_header' => ['header', 'container'],
+        'header' => ['logo', 'nav', 'button', 'link', 'container'],
+        'nav' => ['nav_item'],
+        'page_content' => ['section', 'container'],
+        'section' => ['container', 'grid', 'column', 'heading', 'text', 'image', 'button', 'link', 'icon', 'form', 'pricing_card', 'faq', 'testimonial', 'code_snippet', 'dynamic_text', 'repeater'],
+        'container' => ['container', 'grid', 'column', 'heading', 'text', 'image', 'button', 'link', 'icon', 'form', 'pricing_card', 'faq', 'testimonial', 'code_snippet', 'dynamic_text', 'repeater'],
+        'grid' => ['column', 'container', 'heading', 'text', 'image', 'button', 'link', 'pricing_card', 'faq', 'testimonial', 'code_snippet', 'dynamic_text', 'repeater'],
+        'column' => ['container', 'grid', 'heading', 'text', 'image', 'button', 'link', 'icon', 'form', 'pricing_card', 'faq', 'testimonial', 'code_snippet', 'dynamic_text', 'repeater'],
+        'form' => ['heading', 'text', 'button'],
+        'repeater' => ['heading', 'text', 'image', 'button', 'pricing_card', 'faq', 'testimonial', 'code_snippet'],
+        'global_footer' => ['footer', 'container'],
+        'footer' => ['footer_column', 'footer_nav', 'logo', 'text', 'button', 'link', 'social_link', 'container'],
+        'footer_column' => ['heading', 'text', 'link', 'button', 'footer_nav', 'social_link', 'logo'],
+        'footer_nav' => ['nav_item', 'link', 'social_link'],
+    ];
+
+    return $rules[$parentType] ?? [];
+}
+
+function builder_pro_can_contain_child(string $parentType, string $childType): bool
+{
+    return in_array($childType, builder_pro_allowed_child_types($parentType), true);
 }
 
 function builder_pro_allowed_dynamic_tags(): array
@@ -131,9 +176,39 @@ function builder_pro_default_element(string $type): array
         ],
     ];
 
+    $element = builder_pro_apply_default_element_content($element);
+
     if (!in_array($type, builder_pro_container_element_types(), true)) {
         $element['children'] = [];
     }
+
+    return $element;
+}
+
+function builder_pro_apply_default_element_content(array $element): array
+{
+    $type = (string)($element['type'] ?? '');
+    $element['settings'] = is_array($element['settings'] ?? null) ? $element['settings'] : [];
+    foreach (['content', 'style', 'advanced', 'responsive'] as $group) {
+        $element['settings'][$group] = is_array($element['settings'][$group] ?? null) ? $element['settings'][$group] : [];
+    }
+
+    match ($type) {
+        'section' => $element['settings']['advanced']['padding'] = ['top' => '72px', 'right' => '24px', 'bottom' => '72px', 'left' => '24px'],
+        'container' => $element['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '18px'], $element['settings']['style']),
+        'grid' => $element['settings']['style'] = array_merge(['display' => 'grid', 'grid_template_columns' => 'repeat(2, minmax(0, 1fr))', 'gap' => '18px'], $element['settings']['style']),
+        'column' => $element['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '14px'], $element['settings']['style']),
+        'heading' => $element['settings']['content']['text'] = 'New heading',
+        'text' => $element['settings']['content']['text'] = 'Add supporting copy for this section.',
+        'image' => $element['settings']['content'] = array_merge(['image_path' => '/assets/img/placeholder.png', 'alt_text' => 'Builder image'], $element['settings']['content']),
+        'button' => $element['settings']['content'] = array_merge(['button_text' => 'Button', 'button_url' => '#'], $element['settings']['content']),
+        'link' => $element['settings']['content'] = array_merge(['text' => 'Link', 'url' => '#'], $element['settings']['content']),
+        'pricing_card' => $element['settings']['content'] = array_merge(['name' => 'New Plan', 'price' => 'Manual', 'features' => ['Feature one', 'Feature two'], 'button_text' => 'Choose plan', 'button_url' => '#'], $element['settings']['content']),
+        'faq' => $element['settings']['content'] = array_merge(['items' => [['question' => 'New question?', 'answer' => 'Add the answer here.']]], $element['settings']['content']),
+        'code_snippet' => $element['settings']['content'] = array_merge(['label' => 'Example', 'code' => 'curl https://example.test'], $element['settings']['content']),
+        'repeater' => $element['settings']['content'] = array_merge(['component_type' => 'feature_grid', 'items' => [['title' => 'New card', 'body' => 'Describe this card.']]], $element['settings']['content']),
+        default => null,
+    };
 
     return $element;
 }
@@ -146,6 +221,11 @@ function builder_pro_generate_element_id(string $type): string
     } catch (Throwable) {
         return $prefix . '_' . substr(hash('sha256', $type . microtime(true)), 0, 8);
     }
+}
+
+function builder_pro_generate_node_id(string $type): string
+{
+    return builder_pro_generate_element_id($type);
 }
 
 function builder_pro_sample_page(): array
