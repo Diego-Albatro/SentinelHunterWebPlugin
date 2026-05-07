@@ -18,14 +18,16 @@ if (!csrf_token_is_valid($token)) {
 }
 
 $action = (string)($_POST['action'] ?? '');
-$slug = builder_pro_normalize_slug((string)($_POST['page'] ?? 'home'));
+$slug = builder_pro_normalize_slug((string)($_POST['slug'] ?? $_POST['page'] ?? 'home'));
 $builderJson = (string)($_POST['builder_json'] ?? '');
 $nodeId = (string)($_POST['node_id'] ?? '');
 $nodePatch = (string)($_POST['patch'] ?? '');
 $parentNodeId = (string)($_POST['parent_node_id'] ?? '');
+$targetNodeId = (string)($_POST['target_node_id'] ?? '');
 $targetParentId = (string)($_POST['target_parent_id'] ?? '');
 $widgetType = (string)($_POST['widget_type'] ?? '');
 $position = (string)($_POST['position'] ?? 'end');
+$placement = (string)($_POST['placement'] ?? '');
 $beforeNodeId = (string)($_POST['before_node_id'] ?? '');
 $afterNodeId = (string)($_POST['after_node_id'] ?? '');
 
@@ -34,9 +36,11 @@ try {
         'load_page' => builder_pro_api_load_page($slug),
         'save_page' => builder_pro_api_save_page($slug, $builderJson, (string)($_POST['status'] ?? 'draft')),
         'save_node' => builder_pro_api_save_node($slug, $nodeId, $nodePatch),
-        'add_node' => builder_pro_api_add_node($slug, $parentNodeId, $widgetType, $position, $beforeNodeId, $afterNodeId),
+        'add_node' => builder_pro_api_add_node($slug, $parentNodeId, $targetNodeId, $widgetType, $position, $placement, $beforeNodeId, $afterNodeId),
+        'delete_node' => builder_pro_api_delete_node($slug, $nodeId),
         'move_node' => builder_pro_api_move_node($slug, $nodeId, $targetParentId, $position, $beforeNodeId, $afterNodeId),
         'list_media' => builder_pro_api_list_media(),
+        'upload_media' => builder_pro_api_upload_media(),
         'validate_json' => builder_pro_api_validate_json($builderJson),
         'render_preview' => builder_pro_api_render_preview($builderJson),
         'reset_sample' => builder_pro_api_reset_sample($slug),
@@ -53,6 +57,31 @@ function builder_pro_api_list_media(): void
         'ok' => (bool)($result['ok'] ?? false),
         'message' => (string)($result['message'] ?? ''),
         'media' => $result['media'] ?? [],
+    ], ($result['ok'] ?? false) ? 200 : 422);
+}
+
+function builder_pro_api_upload_media(): void
+{
+    $admin = current_admin();
+    $adminId = is_array($admin) ? (int)($admin['id'] ?? 0) : 0;
+    $file = $_FILES['media_file'] ?? $_FILES['file'] ?? null;
+    if (!is_array($file)) {
+        builder_pro_admin_json_response([
+            'ok' => false,
+            'message' => 'Choose an image file to upload.',
+            'errors' => ['Choose an image file to upload.'],
+        ], 422);
+    }
+
+    $category = media_normalize_category((string)($_POST['category'] ?? 'pages'));
+    $altText = trim((string)($_POST['alt_text'] ?? ''));
+    $result = builder_pro_admin_upload_media($file, $category, $altText, $adminId);
+
+    builder_pro_admin_json_response([
+        'ok' => (bool)($result['ok'] ?? false),
+        'message' => (string)($result['message'] ?? (($result['ok'] ?? false) ? 'Image uploaded.' : 'Image upload failed.')),
+        'media' => $result['media'] ?? null,
+        'errors' => $result['errors'] ?? [],
     ], ($result['ok'] ?? false) ? 200 : 422);
 }
 
@@ -100,9 +129,11 @@ function builder_pro_api_save_node(string $slug, string $nodeId, string $patch):
     ], ($result['ok'] ?? false) ? 200 : 422);
 }
 
-function builder_pro_api_add_node(string $slug, string $parentNodeId, string $widgetType, string $position, string $beforeNodeId, string $afterNodeId): void
+function builder_pro_api_add_node(string $slug, string $parentNodeId, string $targetNodeId, string $widgetType, string $position, string $placement, string $beforeNodeId, string $afterNodeId): void
 {
-    $result = builder_pro_admin_add_node($slug, $parentNodeId, $widgetType, $position, $beforeNodeId, $afterNodeId);
+    $result = trim($targetNodeId) !== ''
+        ? builder_pro_admin_add_node_at_target($slug, $targetNodeId, $widgetType, $placement)
+        : builder_pro_admin_add_node($slug, $parentNodeId, $widgetType, $position, $beforeNodeId, $afterNodeId);
     builder_pro_admin_json_response([
         'ok' => (bool)($result['ok'] ?? false),
         'message' => (string)($result['message'] ?? (($result['ok'] ?? false) ? 'Widget added.' : 'Widget could not be added.')),
@@ -110,6 +141,24 @@ function builder_pro_api_add_node(string $slug, string $parentNodeId, string $wi
         'storage_state' => ($result['saved'] ?? false) ? 'storage_ready' : 'sample_mode',
         'source_label' => (string)($result['source_label'] ?? (is_array($result['page'] ?? null) ? builder_pro_page_source_label($result['page'], ($result['saved'] ?? false) ? 'storage_ready' : 'sample_mode') : '')),
         'node' => $result['node'] ?? null,
+        'node_id' => (string)($result['node_id'] ?? (($result['node']['id'] ?? '') ?: '')),
+        'placement' => (string)($result['placement'] ?? ''),
+        'page' => $result['page'] ?? null,
+        'errors' => $result['errors'] ?? [],
+    ], ($result['ok'] ?? false) ? 200 : 422);
+}
+
+function builder_pro_api_delete_node(string $slug, string $nodeId): void
+{
+    $result = builder_pro_admin_delete_node($slug, $nodeId);
+    builder_pro_admin_json_response([
+        'ok' => (bool)($result['ok'] ?? false),
+        'message' => (string)($result['message'] ?? (($result['ok'] ?? false) ? 'Block deleted.' : 'Block could not be deleted.')),
+        'saved' => (bool)($result['saved'] ?? false),
+        'storage_state' => ($result['saved'] ?? false) ? 'storage_ready' : 'sample_mode',
+        'source_label' => (string)($result['source_label'] ?? (is_array($result['page'] ?? null) ? builder_pro_page_source_label($result['page'], ($result['saved'] ?? false) ? 'storage_ready' : 'sample_mode') : '')),
+        'node_id' => (string)($result['node_id'] ?? $nodeId),
+        'next_node_id' => (string)($result['next_node_id'] ?? ''),
         'page' => $result['page'] ?? null,
         'errors' => $result['errors'] ?? [],
     ], ($result['ok'] ?? false) ? 200 : 422);

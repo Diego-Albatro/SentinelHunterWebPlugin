@@ -202,22 +202,48 @@ function builder_pro_apply_default_element_content(array $element): array
     }
 
     match ($type) {
-        'section' => $element['settings']['advanced']['padding'] = ['top' => '72px', 'right' => '24px', 'bottom' => '72px', 'left' => '24px'],
-        'container' => $element['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '18px'], $element['settings']['style']),
-        'grid' => $element['settings']['style'] = array_merge(['display' => 'grid', 'grid_template_columns' => 'repeat(2, minmax(0, 1fr))', 'gap' => '18px'], $element['settings']['style']),
-        'column' => $element['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '14px'], $element['settings']['style']),
-        'heading' => $element['settings']['content']['text'] = 'New heading',
-        'text' => $element['settings']['content']['text'] = 'Add supporting copy for this section.',
-        'image' => [
-            $element['settings']['content'] = array_merge(['image_path' => '/assets/img/placeholder.png', 'alt_text' => 'Builder image'], $element['settings']['content']),
-            $element['settings']['style'] = array_merge(['max_width' => '100%', 'height' => 'auto', 'object_fit' => 'cover'], $element['settings']['style']),
+        'section' => [
+            $element['settings']['style'] = array_merge(['display' => 'block'], $element['settings']['style']),
+            $element['settings']['advanced']['padding'] = ['top' => '72px', 'right' => '24px', 'bottom' => '72px', 'left' => '24px'],
         ],
-        'button' => $element['settings']['content'] = array_merge(['button_text' => 'Button', 'button_url' => '#'], $element['settings']['content']),
+        'container' => [
+            $element['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '18px'], $element['settings']['style']),
+            $element['settings']['advanced']['padding'] = $element['settings']['advanced']['padding'] ?? '24px',
+        ],
+        'grid' => [
+            $element['settings']['style'] = array_merge(['display' => 'grid', 'grid_template_columns' => 'repeat(2, minmax(0, 1fr))', 'gap' => '18px'], $element['settings']['style']),
+            $element['settings']['advanced']['padding'] = $element['settings']['advanced']['padding'] ?? '18px',
+        ],
+        'column' => [
+            $element['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '14px'], $element['settings']['style']),
+            $element['settings']['advanced']['padding'] = $element['settings']['advanced']['padding'] ?? '18px',
+        ],
+        'heading' => [
+            $element['settings']['content']['text'] = 'New Heading',
+            $element['settings']['style'] = array_merge(['color' => '#ffffff', 'typography' => ['size' => '42px', 'weight' => '800', 'line_height' => '1.12em']], $element['settings']['style']),
+            $element['settings']['advanced']['margin'] = $element['settings']['advanced']['margin'] ?? '0px',
+        ],
+        'text' => [
+            $element['settings']['content']['text'] = 'Add your paragraph text here.',
+            $element['settings']['style'] = array_merge(['color' => '#d7d7d7', 'typography' => ['size' => '18px', 'line_height' => '1.65em']], $element['settings']['style']),
+            $element['settings']['advanced']['margin'] = $element['settings']['advanced']['margin'] ?? '0px',
+        ],
+        'image' => [
+            $element['settings']['content'] = array_merge(['image_path' => '', 'alt_text' => 'Builder image'], $element['settings']['content']),
+            $element['settings']['style'] = array_merge(['width' => '100%', 'max_width' => '720px', 'height' => '280px', 'object_fit' => 'cover', 'border_radius' => '18px'], $element['settings']['style']),
+        ],
+        'button' => [
+            $element['settings']['content'] = array_merge(['button_text' => 'Button', 'button_url' => '#'], $element['settings']['content']),
+            $element['settings']['style'] = array_merge(['display' => 'inline-block', 'background_color' => '#ff2525', 'color' => '#ffffff', 'radius' => '10px'], $element['settings']['style']),
+        ],
         'link' => $element['settings']['content'] = array_merge(['text' => 'Link', 'url' => '#'], $element['settings']['content']),
-        'pricing_card' => $element['settings']['content'] = array_merge(['name' => 'New Plan', 'price' => 'Manual', 'features' => ['Feature one', 'Feature two'], 'button_text' => 'Choose plan', 'button_url' => '#'], $element['settings']['content']),
-        'faq' => $element['settings']['content'] = array_merge(['items' => [['question' => 'New question?', 'answer' => 'Add the answer here.']]], $element['settings']['content']),
+        'pricing_card' => [
+            $element['settings']['content'] = array_merge(['name' => 'Starter Plan', 'price' => 'Manual', 'features' => ['Feature one', 'Feature two', 'Feature three'], 'button_text' => 'Choose plan', 'button_url' => '#'], $element['settings']['content']),
+            $element['settings']['style'] = array_merge(['radius' => '18px'], $element['settings']['style']),
+        ],
+        'faq' => $element['settings']['content'] = array_merge(['items' => [['question' => 'New question?', 'answer' => 'Add the answer here.'], ['question' => 'Can this be customized?', 'answer' => 'Yes. Edit the FAQ content from the sidebar or JSON tab.']]], $element['settings']['content']),
         'code_snippet' => $element['settings']['content'] = array_merge(['label' => 'Example', 'code' => 'curl https://example.test'], $element['settings']['content']),
-        'repeater' => $element['settings']['content'] = array_merge(['component_type' => 'feature_grid', 'items' => [['title' => 'New card', 'body' => 'Describe this card.']]], $element['settings']['content']),
+        'repeater' => $element['settings']['content'] = array_merge(['component_type' => 'feature_grid', 'items' => [['title' => 'New card', 'body' => 'Describe this card.'], ['title' => 'Second card', 'body' => 'Add another starter feature.'], ['title' => 'Third card', 'body' => 'Round out the grid.']]], $element['settings']['content']),
         default => null,
     };
 

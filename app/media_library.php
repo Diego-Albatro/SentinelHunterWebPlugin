@@ -35,6 +35,38 @@ function media_normalize_category(string $category): string
     return in_array($category, media_allowed_categories(), true) ? $category : 'misc';
 }
 
+function media_detect_upload_mime_type(string $tmpName): string
+{
+    if (class_exists('finfo')) {
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($tmpName);
+        return is_string($mimeType) ? $mimeType : '';
+    }
+
+    if (function_exists('getimagesize')) {
+        $imageInfo = @getimagesize($tmpName);
+        if (is_array($imageInfo) && is_string($imageInfo['mime'] ?? null)) {
+            return (string)$imageInfo['mime'];
+        }
+    }
+
+    return '';
+}
+
+function media_tables_available(): bool
+{
+    if (function_exists('cms_tables_available')) {
+        return cms_tables_available();
+    }
+
+    try {
+        $stmt = db()->query("SHOW TABLES LIKE 'media_assets'");
+        return (bool)$stmt->fetchColumn();
+    } catch (Throwable) {
+        return false;
+    }
+}
+
 function media_library_column_exists(string $column): bool
 {
     static $columns = [];
@@ -62,7 +94,7 @@ function media_library_column_exists(string $column): bool
 
 function media_assets_all(bool $includeArchived = false): array
 {
-    if (!cms_tables_available()) {
+    if (!media_tables_available()) {
         return [];
     }
 
@@ -78,7 +110,7 @@ function media_assets_all(bool $includeArchived = false): array
 
 function media_asset_by_id(int $id): ?array
 {
-    if ($id <= 0 || !cms_tables_available()) {
+    if ($id <= 0 || !media_tables_available()) {
         return null;
     }
 
@@ -153,7 +185,7 @@ function media_handle_upload(array $file, string $category, string $altText, int
     $errors = [];
     $category = media_normalize_category($category);
 
-    if (!cms_tables_available()) {
+    if (!media_tables_available()) {
         return [['CMS media table is not available.'], null];
     }
 
@@ -180,9 +212,8 @@ function media_handle_upload(array $file, string $category, string $altText, int
 
     $mimeType = '';
     if ($errors === []) {
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mimeType = (string)$finfo->file($tmpName);
-        if ($mimeType !== ($allowed[$extension] ?? '')) {
+        $mimeType = media_detect_upload_mime_type($tmpName);
+        if ($mimeType === '' || $mimeType !== ($allowed[$extension] ?? '')) {
             $errors[] = 'Uploaded image MIME type does not match the file extension.';
         }
     }
@@ -222,7 +253,7 @@ function media_handle_upload(array $file, string $category, string $altText, int
         ':file_size' => $size,
         ':category' => $category,
         ':alt_text' => trim($altText) !== '' ? substr(trim($altText), 0, 255) : null,
-        ':uploaded_by_admin_id' => $adminId,
+        ':uploaded_by_admin_id' => $adminId > 0 ? $adminId : null,
     ]);
 
     $assetId = (int)db()->lastInsertId();

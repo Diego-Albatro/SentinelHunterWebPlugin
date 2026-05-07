@@ -177,6 +177,60 @@ function builder_pro_preview_css(array $context = []): string
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
 }
 
+.sbp-rendered-page figure.sbp-type-image {
+    width: min(100%, 720px);
+    margin: 0;
+}
+
+.sbp-rendered-page .sbp-builder-image-placeholder {
+    min-height: 260px;
+    display: grid;
+    place-items: center;
+    gap: 8px;
+    padding: 24px;
+    border: 1px dashed rgba(255, 37, 37, 0.42);
+    border-radius: 18px;
+    background:
+        linear-gradient(135deg, rgba(255, 37, 37, 0.12), transparent 46%),
+        rgba(255, 255, 255, 0.04);
+    color: var(--sbp-site-muted);
+    text-align: center;
+}
+
+.sbp-rendered-page .sbp-builder-image-placeholder span {
+    width: 54px;
+    height: 42px;
+    display: block;
+    border: 2px solid rgba(255, 255, 255, 0.36);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 37, 37, 0.12));
+}
+
+.sbp-rendered-page .sbp-builder-image-placeholder strong,
+.sbp-rendered-page .sbp-empty-placeholder strong {
+    color: #ffffff;
+    font-weight: 900;
+}
+
+.sbp-rendered-page .sbp-builder-image-placeholder small,
+.sbp-rendered-page .sbp-empty-placeholder span {
+    color: var(--sbp-site-soft);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.sbp-rendered-page .sbp-empty-placeholder {
+    min-height: 96px;
+    display: grid;
+    place-items: center;
+    gap: 6px;
+    padding: 18px;
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+    text-align: center;
+}
+
 .sbp-rendered-page .sbp-card,
 .sbp-rendered-page .sbp-component-card,
 .sbp-rendered-page .sbp-price-card,
@@ -424,7 +478,7 @@ function builder_pro_preview_css(array $context = []): string
 .sbp-rendered-page .sbp-type-container.sbp-selected::after,
 .sbp-rendered-page .sbp-type-column.sbp-selected::after,
 .sbp-rendered-page .sbp-type-page_content.sbp-selected::after {
-    content: "Canvas drag/drop is limited; use Add to Selected or Navigator";
+    content: "Canvas drop target";
     position: absolute;
     right: 12px;
     bottom: 12px;

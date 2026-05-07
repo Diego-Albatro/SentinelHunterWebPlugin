@@ -124,7 +124,7 @@ if (!headers_sent()) {
                 <div class="sbp-widget-palette" data-bp-elements-palette>
                     <?php foreach (['Section', 'Container', 'Grid', 'Column', 'Heading', 'Text', 'Image', 'Button', 'Feature Grid', 'Pricing', 'FAQ', 'CTA', 'Code Snippet'] as $widgetLabel): ?>
                         <?php $widgetType = strtolower(str_replace(' ', '_', $widgetLabel)); ?>
-                        <button class="sbp-widget-card" type="button" draggable="true" data-bp-widget-card="<?= e($widgetType) ?>" data-sbp-widget-type="<?= e($widgetType) ?>" data-bp-add-widget="<?= e($widgetType) ?>">
+                        <button class="sbp-widget-card" type="button" draggable="true" data-bp-widget-card="<?= e($widgetType) ?>" data-sbp-widget-type="<?= e($widgetType) ?>" data-sbp-widget-label="<?= e($widgetLabel) ?>" data-bp-add-widget="<?= e($widgetType) ?>">
                             <span aria-hidden="true"><?= e(substr($widgetLabel, 0, 1)) ?></span>
                             <strong><?= e($widgetLabel) ?></strong>
                             <small>Drag or click to add</small>
@@ -153,6 +153,10 @@ if (!headers_sent()) {
                         <strong data-bp-selected-label>No element selected.</strong>
                         <span data-bp-selected-meta>Click the canvas or select from Navigator to edit content.</span>
                     </div>
+                    <div class="sbp-selected-actions" data-bp-selected-actions>
+                        <button class="sbp-button sbp-button-danger" type="button" data-bp-delete-node disabled>Delete Block</button>
+                        <small>Deletes the selected page-content block after validation. Global header/footer blocks are protected.</small>
+                    </div>
                     <div class="sbp-message" data-bp-inspector-empty>This element can be edited in Advanced JSON for now.</div>
                     <div class="sbp-field"><label>Name</label><input class="sbp-input" data-bp-field="name" type="text"></div>
                     <div class="sbp-field"><label>Text</label><textarea class="sbp-textarea" data-bp-field="settings.content.text"></textarea></div>
@@ -164,7 +168,19 @@ if (!headers_sent()) {
                     <div class="sbp-field"><label>Price</label><input class="sbp-input" data-bp-field="settings.content.price" type="text"></div>
                     <div class="sbp-field"><label>Code Label</label><input class="sbp-input" data-bp-field="settings.content.label" type="text"></div>
                     <div class="sbp-field"><label>Code Text</label><textarea class="sbp-textarea" data-bp-field="settings.content.code"></textarea></div>
-                    <div class="sbp-field"><label>Image Path</label><input class="sbp-input" data-bp-field="settings.content.image_path" type="text"></div>
+                    <div class="sbp-image-control" data-bp-image-controls hidden>
+                        <div class="sbp-image-preview" data-bp-selected-image-preview>
+                            <span>Choose image</span>
+                        </div>
+                        <div class="sbp-image-actions">
+                            <button class="sbp-button" type="button" data-bp-open-media-picker data-bp-media-mode="image">Choose from Media Library</button>
+                            <button class="sbp-button" type="button" data-bp-upload-trigger>Upload Image</button>
+                            <button class="sbp-button" type="button" data-bp-clear-image>Clear Image</button>
+                        </div>
+                        <input type="file" data-bp-upload-input accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+                        <small>Use the media library or upload a JPG, PNG, or WebP image. The raw path below is kept read-only for verification.</small>
+                    </div>
+                    <div class="sbp-field"><label>Image Path</label><input class="sbp-input" data-bp-field="settings.content.image_path" type="text" readonly></div>
                     <div class="sbp-field"><label>Alt Text</label><input class="sbp-input" data-bp-field="settings.content.alt_text" type="text"></div>
                     <div class="sbp-field"><label>Image Link URL</label><input class="sbp-input" data-bp-field="settings.content.link_url" type="text"></div>
                     <div class="sbp-field"><label>Dynamic Tag</label><input class="sbp-input" data-bp-field="settings.content.dynamic_tag" type="text" placeholder="site.name"></div>
@@ -190,6 +206,13 @@ if (!headers_sent()) {
                     <div class="sbp-field"><label>Object Fit</label><select class="sbp-select" data-bp-field="settings.style.object_fit"><option value=""></option><option>cover</option><option>contain</option><option>fill</option><option>none</option><option>scale-down</option></select></div>
                     <div class="sbp-field"><label>Color</label><input class="sbp-input" data-bp-field="settings.style.color" type="text" placeholder="#ffffff"></div>
                     <div class="sbp-field"><label>Background Color</label><input class="sbp-input" data-bp-field="settings.style.background_color" type="text" placeholder="#050505"></div>
+                    <div class="sbp-background-control" data-bp-background-controls hidden>
+                        <div class="sbp-image-actions">
+                            <button class="sbp-button" type="button" data-bp-open-media-picker data-bp-media-mode="background">Choose Background Image</button>
+                            <button class="sbp-button" type="button" data-bp-clear-background>Clear Background</button>
+                        </div>
+                        <small>Applies media to the selected section, container, column, or page-content background.</small>
+                    </div>
                     <div class="sbp-field"><label>Background Image</label><input class="sbp-input" data-bp-field="settings.style.background_image" type="text" placeholder="/uploads/example.webp"></div>
                     <div class="sbp-field"><label>Background Size</label><input class="sbp-input" data-bp-field="settings.style.background_size" type="text" placeholder="cover"></div>
                     <div class="sbp-field"><label>Background Position</label><input class="sbp-input" data-bp-field="settings.style.background_position" type="text" placeholder="center center"></div>
@@ -257,5 +280,19 @@ if (!headers_sent()) {
         </main>
     </div>
 </section>
+<div class="sbp-media-picker" data-bp-media-picker hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Builder Pro media picker">
+    <div class="sbp-media-picker-panel">
+        <div class="sbp-media-picker-header">
+            <div>
+                <h2>Choose Image</h2>
+                <p data-bp-media-picker-context>Select an uploaded image for the current element.</p>
+            </div>
+            <button class="sbp-button" type="button" data-bp-media-picker-close>Close</button>
+        </div>
+        <input class="sbp-input sbp-media-search" type="search" data-bp-media-search placeholder="Search uploads">
+        <div class="sbp-message" data-bp-media-picker-message>Loading media library...</div>
+        <div class="sbp-media-picker-grid" data-bp-media-picker-grid></div>
+    </div>
+</div>
 </body>
 </html>

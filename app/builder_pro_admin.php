@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/builder_pro_storage.php';
 require_once __DIR__ . '/builder_pro_renderer.php';
+require_once __DIR__ . '/media_library.php';
 
 function builder_pro_admin_page_slugs(): array
 {
@@ -86,24 +87,86 @@ function builder_pro_admin_list_media_assets(int $limit = 80): array
 
     $media = [];
     foreach ($rows as $row) {
-        $path = (string)($row['file_path'] ?? '');
-        if (!builder_pro_validate_media_path($path)) {
-            continue;
+        $asset = builder_pro_admin_format_media_asset($row);
+        if ($asset !== null) {
+            $media[] = $asset;
         }
-        $media[] = [
-            'id' => (int)($row['id'] ?? 0),
-            'title' => (string)($row['title'] ?? $row['original_name'] ?? basename($path)),
-            'original_name' => (string)($row['original_name'] ?? ''),
-            'file_path' => $path,
-            'mime_type' => (string)($row['mime_type'] ?? ''),
-            'file_size' => (int)($row['file_size'] ?? 0),
-            'category' => (string)($row['category'] ?? 'misc'),
-            'alt_text' => (string)($row['alt_text'] ?? ''),
-            'created_at' => (string)($row['created_at'] ?? ''),
-        ];
     }
 
     return ['ok' => true, 'message' => 'Media assets loaded.', 'media' => $media];
+}
+
+function builder_pro_admin_format_media_asset(?array $row): ?array
+{
+    if ($row === null) {
+        return null;
+    }
+
+    $path = (string)($row['file_path'] ?? '');
+    if (!builder_pro_validate_media_path($path)) {
+        return null;
+    }
+
+    $title = trim((string)($row['title'] ?? ''));
+    $originalName = trim((string)($row['original_name'] ?? ''));
+    if ($title === '') {
+        $title = $originalName !== '' ? $originalName : basename($path);
+    }
+
+    return [
+        'id' => (int)($row['id'] ?? 0),
+        'title' => $title,
+        'original_name' => $originalName,
+        'file_path' => $path,
+        'path' => $path,
+        'mime_type' => (string)($row['mime_type'] ?? ''),
+        'file_size' => (int)($row['file_size'] ?? 0),
+        'category' => (string)($row['category'] ?? 'misc'),
+        'alt_text' => (string)($row['alt_text'] ?? ''),
+        'created_at' => (string)($row['created_at'] ?? ''),
+    ];
+}
+
+function builder_pro_admin_upload_metadata_errors(array $file): array
+{
+    $errors = [];
+    $size = (int)($file['size'] ?? 0);
+    if ($size <= 0 || $size > 5 * 1024 * 1024) {
+        $errors[] = 'Image must be 5MB or smaller.';
+    }
+
+    $originalName = basename((string)($file['name'] ?? 'image'));
+    $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+    if (!isset(media_allowed_mime_types()[$extension])) {
+        $errors[] = 'Only JPG, JPEG, PNG, and WebP images are allowed.';
+    }
+
+    return $errors;
+}
+
+function builder_pro_admin_upload_media(array $file, string $category, string $altText, int $adminId): array
+{
+    $metadataErrors = builder_pro_admin_upload_metadata_errors($file);
+    if ($metadataErrors !== []) {
+        return ['ok' => false, 'message' => 'Media upload was rejected.', 'errors' => $metadataErrors, 'media' => null];
+    }
+
+    try {
+        [$errors, $asset] = media_handle_upload($file, $category, $altText, $adminId);
+    } catch (Throwable $exception) {
+        error_log('Builder Pro media upload failed: ' . $exception->getMessage());
+        return ['ok' => false, 'message' => 'Media upload could not be completed.', 'errors' => ['Media upload could not be completed.'], 'media' => null];
+    }
+    if ($errors !== [] || !is_array($asset)) {
+        return ['ok' => false, 'message' => 'Media upload was rejected.', 'errors' => $errors !== [] ? $errors : ['Media asset could not be created.'], 'media' => null];
+    }
+
+    $formatted = builder_pro_admin_format_media_asset($asset);
+    if ($formatted === null) {
+        return ['ok' => false, 'message' => 'Uploaded media path was not safe for Builder Pro.', 'errors' => ['Uploaded media path was not safe for Builder Pro.'], 'media' => null];
+    }
+
+    return ['ok' => true, 'message' => 'Image uploaded.', 'errors' => [], 'media' => $formatted];
 }
 
 function builder_pro_admin_save_page(string $slug, mixed $json, string $status = 'draft'): array
@@ -122,6 +185,24 @@ function builder_pro_admin_find_node(array $element, string $nodeId): ?array
             continue;
         }
         $found = builder_pro_admin_find_node($child, $nodeId);
+        if ($found !== null) {
+            return $found;
+        }
+    }
+
+    return null;
+}
+
+function builder_pro_admin_find_parent_info(array $element, string $nodeId): ?array
+{
+    foreach (($element['children'] ?? []) as $index => $child) {
+        if (!is_array($child)) {
+            continue;
+        }
+        if ((string)($child['id'] ?? '') === $nodeId) {
+            return ['parent' => $element, 'node' => $child, 'index' => $index];
+        }
+        $found = builder_pro_admin_find_parent_info($child, $nodeId);
         if ($found !== null) {
             return $found;
         }
@@ -272,7 +353,7 @@ function builder_pro_admin_default_widget_node(string $widgetType): ?array
 
     $typeMap = [
         'feature_grid' => 'repeater',
-        'pricing' => 'pricing_card',
+        'pricing' => 'repeater',
         'faq' => 'faq',
         'cta' => 'container',
         'code_snippet' => 'code_snippet',
@@ -285,7 +366,7 @@ function builder_pro_admin_default_widget_node(string $widgetType): ?array
     $node = builder_pro_default_element($type);
     $node['name'] = match ($widgetType) {
         'feature_grid' => 'Feature Grid',
-        'pricing' => 'Pricing Card',
+        'pricing' => 'Pricing',
         'faq' => 'FAQ',
         'cta' => 'CTA Block',
         'code_snippet' => 'Code Snippet',
@@ -296,8 +377,29 @@ function builder_pro_admin_default_widget_node(string $widgetType): ?array
         $node['settings']['content'] = [
             'component_type' => 'feature_grid',
             'items' => [
-                ['title' => 'New signal', 'body' => 'Describe the signal or feature.'],
-                ['title' => 'Coverage', 'body' => 'Add another capability.'],
+                ['title' => 'Signal Coverage', 'body' => 'Describe the signal or feature.', 'tag' => 'Detect'],
+                ['title' => 'Response Path', 'body' => 'Add another capability visitors can scan quickly.', 'tag' => 'Respond'],
+                ['title' => 'Audit Trail', 'body' => 'Summarize the evidence or reporting value.', 'tag' => 'Report'],
+            ],
+        ];
+    }
+
+    if ($widgetType === 'pricing') {
+        $node['settings']['content'] = [
+            'component_type' => 'pricing',
+            'items' => [
+                ['name' => 'Pilot', 'price' => 'Manual', 'note' => 'Scoped review for one environment.', 'features' => ['Scanner setup', 'Findings summary', 'License portal access'], 'button_text' => 'Start Pilot', 'button_url' => '/pilot-review.php'],
+                ['name' => 'Team', 'price' => 'Custom', 'note' => 'Expanded review and support.', 'features' => ['Multiple assets', 'Priority remediation notes', 'Admin reporting'], 'button_text' => 'Contact Sales', 'button_url' => '/contact.php', 'highlighted' => true],
+                ['name' => 'Enterprise', 'price' => 'Custom', 'note' => 'Operational security workflows.', 'features' => ['Custom onboarding', 'Governance support', 'Quarterly review'], 'button_text' => 'Book Review', 'button_url' => '/contact.php'],
+            ],
+        ];
+    }
+
+    if ($widgetType === 'faq') {
+        $node['settings']['content'] = [
+            'items' => [
+                ['question' => 'What can I edit here?', 'answer' => 'Update the question and answer content from the sidebar or JSON tab.'],
+                ['question' => 'Can I add more FAQ rows?', 'answer' => 'Use the JSON tab for repeated rows until the component editor is expanded.'],
             ],
         ];
     }
@@ -309,7 +411,8 @@ function builder_pro_admin_default_widget_node(string $widgetType): ?array
             $child['settings']['content'] = array_merge($child['settings']['content'] ?? [], $content);
             return $child;
         };
-        $node['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '14px'], $node['settings']['style'] ?? []);
+        $node['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '14px', 'background_color' => '#121217', 'radius' => '18px'], $node['settings']['style'] ?? []);
+        $node['settings']['advanced']['padding'] = '28px';
         $node['children'] = [
             $makeChild('heading', 'CTA Heading', ['text' => 'Ready to strengthen your security review?']),
             $makeChild('text', 'CTA Text', ['text' => 'Add a clear next step for SentinelHunter visitors.']),
@@ -445,6 +548,139 @@ function builder_pro_admin_add_node(string $slug, string $parentNodeId, string $
     return array_merge($save, [
         'message' => 'Widget added.',
         'node' => builder_pro_admin_find_node($savedPage['tree'] ?? [], (string)$node['id']),
+        'node_id' => (string)$node['id'],
+        'placement' => 'inside',
+        'page' => $savedPage,
+    ]);
+}
+
+function builder_pro_admin_add_node_at_target(string $slug, string $targetNodeId, string $widgetType, string $placement): array
+{
+    $targetNodeId = trim($targetNodeId);
+    $placement = strtolower(trim($placement));
+    if ($targetNodeId === '' || !preg_match('/^[a-zA-Z0-9_-]{1,140}$/', $targetNodeId)) {
+        return ['ok' => false, 'saved' => false, 'message' => 'A valid target node is required.', 'errors' => ['A valid target node is required.']];
+    }
+    if (!in_array($placement, ['inside', 'before', 'after'], true)) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Drop placement must be inside, before, or after.', 'errors' => ['Invalid drop placement.']];
+    }
+
+    $node = builder_pro_admin_default_widget_node($widgetType);
+    if ($node === null) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Widget type is not supported.', 'errors' => ['Widget type is not supported.']];
+    }
+
+    $load = builder_pro_load_page($slug);
+    $page = is_array($load['page'] ?? null) ? $load['page'] : null;
+    if ($page === null || !is_array($page['tree'] ?? null)) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Builder page could not be loaded.', 'errors' => ['Builder page could not be loaded.']];
+    }
+
+    $target = builder_pro_admin_find_node($page['tree'], $targetNodeId);
+    if ($target === null) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Drop target was not found.', 'errors' => ['Drop target was not found.']];
+    }
+
+    $parentNodeId = $targetNodeId;
+    $position = 'end';
+    $beforeNodeId = '';
+    $afterNodeId = '';
+    if ($placement === 'inside') {
+        if (!builder_pro_can_contain_child((string)($target['type'] ?? ''), (string)($node['type'] ?? ''))) {
+            return ['ok' => false, 'saved' => false, 'message' => 'This widget cannot be placed inside that canvas element.', 'errors' => ['Invalid child placement.']];
+        }
+    } else {
+        if ((string)($page['tree']['id'] ?? '') === $targetNodeId) {
+            return ['ok' => false, 'saved' => false, 'message' => 'Widgets cannot be dropped before or after the root page.', 'errors' => ['Invalid root placement.']];
+        }
+        $parentInfo = builder_pro_admin_find_parent_info($page['tree'], $targetNodeId);
+        if ($parentInfo === null || !is_array($parentInfo['parent'] ?? null)) {
+            return ['ok' => false, 'saved' => false, 'message' => 'Drop target parent was not found.', 'errors' => ['Drop target parent was not found.']];
+        }
+        $parent = $parentInfo['parent'];
+        if (!builder_pro_can_contain_child((string)($parent['type'] ?? ''), (string)($node['type'] ?? ''))) {
+            return ['ok' => false, 'saved' => false, 'message' => 'This widget cannot be placed next to that canvas element.', 'errors' => ['Invalid sibling placement.']];
+        }
+        $parentNodeId = (string)($parent['id'] ?? '');
+        $position = $placement;
+        $beforeNodeId = $placement === 'before' ? $targetNodeId : '';
+        $afterNodeId = $placement === 'after' ? $targetNodeId : '';
+    }
+
+    if (!builder_pro_admin_insert_node($page['tree'], $parentNodeId, $node, $position, $beforeNodeId, $afterNodeId)) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Widget could not be inserted at that canvas position.', 'errors' => ['Widget could not be inserted.']];
+    }
+
+    $errors = builder_pro_validate_page_json($page);
+    if ($errors !== []) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Updated page failed validation.', 'errors' => $errors, 'page' => $page];
+    }
+
+    $save = builder_pro_save_page($slug, $page, (string)($page['page']['status'] ?? 'draft'));
+    if (!($save['ok'] ?? false) || !($save['saved'] ?? false)) {
+        return $save;
+    }
+
+    $savedPage = is_array($save['page'] ?? null) ? $save['page'] : $page;
+    return array_merge($save, [
+        'message' => 'Widget added.',
+        'node' => builder_pro_admin_find_node($savedPage['tree'] ?? [], (string)$node['id']),
+        'node_id' => (string)$node['id'],
+        'target_node_id' => $targetNodeId,
+        'placement' => $placement,
+        'page' => $savedPage,
+    ]);
+}
+
+function builder_pro_admin_delete_node(string $slug, string $nodeId): array
+{
+    $nodeId = trim($nodeId);
+    if ($nodeId === '' || !preg_match('/^[a-zA-Z0-9_-]{1,140}$/', $nodeId)) {
+        return ['ok' => false, 'saved' => false, 'message' => 'A valid node id is required.', 'errors' => ['A valid node id is required.']];
+    }
+
+    $load = builder_pro_load_page($slug);
+    $page = is_array($load['page'] ?? null) ? $load['page'] : null;
+    if ($page === null || !is_array($page['tree'] ?? null)) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Builder page could not be loaded.', 'errors' => ['Builder page could not be loaded.']];
+    }
+
+    if ((string)($page['tree']['id'] ?? '') === $nodeId) {
+        return ['ok' => false, 'saved' => false, 'message' => 'The root page cannot be deleted.', 'errors' => ['The root page cannot be deleted.']];
+    }
+
+    $node = builder_pro_admin_find_node($page['tree'], $nodeId);
+    if ($node === null) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Block was not found.', 'errors' => ['Block was not found.']];
+    }
+
+    $nodeType = (string)($node['type'] ?? '');
+    if (in_array($nodeType, ['global_header', 'global_footer'], true)) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Global header and footer blocks cannot be deleted here.', 'errors' => ['Protected global block.']];
+    }
+
+    $parentInfo = builder_pro_admin_find_parent_info($page['tree'], $nodeId);
+    $nextNodeId = is_array($parentInfo['parent'] ?? null) ? (string)($parentInfo['parent']['id'] ?? '') : '';
+    $removed = null;
+    if (!builder_pro_admin_remove_node($page['tree'], $nodeId, $removed) || $removed === null) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Block could not be deleted.', 'errors' => ['Block could not be deleted.']];
+    }
+
+    $errors = builder_pro_validate_page_json($page);
+    if ($errors !== []) {
+        return ['ok' => false, 'saved' => false, 'message' => 'Page failed validation after deletion.', 'errors' => $errors, 'page' => $page];
+    }
+
+    $save = builder_pro_save_page($slug, $page, (string)($page['page']['status'] ?? 'draft'));
+    if (!($save['ok'] ?? false) || !($save['saved'] ?? false)) {
+        return $save;
+    }
+
+    $savedPage = is_array($save['page'] ?? null) ? $save['page'] : $page;
+    return array_merge($save, [
+        'message' => 'Block deleted.',
+        'node_id' => $nodeId,
+        'next_node_id' => $nextNodeId,
         'page' => $savedPage,
     ]);
 }

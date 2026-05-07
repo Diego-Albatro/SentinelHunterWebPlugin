@@ -20,6 +20,7 @@
         data: {},
         selectedId: null,
         activeTab: 'elements',
+        activeDragWidgetType: '',
         dirty: false
     };
 
@@ -37,7 +38,19 @@
     const selectedDropZone = shell.querySelector('[data-bp-selected-drop-zone]');
     const mediaListEl = shell.querySelector('[data-bp-media-list]');
     const mediaMessageEl = shell.querySelector('[data-bp-media-message]');
+    const imageControls = shell.querySelector('[data-bp-image-controls]');
+    const selectedImagePreview = shell.querySelector('[data-bp-selected-image-preview]');
+    const backgroundControls = shell.querySelector('[data-bp-background-controls]');
+    const uploadInput = shell.querySelector('[data-bp-upload-input]');
+    const mediaPicker = document.querySelector('[data-bp-media-picker]');
+    const mediaPickerGrid = document.querySelector('[data-bp-media-picker-grid]');
+    const mediaPickerMessage = document.querySelector('[data-bp-media-picker-message]');
+    const mediaPickerContext = document.querySelector('[data-bp-media-picker-context]');
+    const mediaSearch = document.querySelector('[data-bp-media-search]');
+    const deleteNodeButtons = shell.querySelectorAll('[data-bp-delete-node]');
     let mediaLoaded = false;
+    let mediaItems = [];
+    let currentMediaMode = 'image';
 
     const contentFieldsByType = {
         logo: ['name', 'settings.content.text', 'settings.content.url', 'settings.content.image_path', 'settings.content.alt_text', 'settings.content.tagline'],
@@ -362,6 +375,60 @@
             responsiveEl.value = element && element.settings ? JSON.stringify(element.settings.responsive || {}, null, 2) : '';
         }
         updateSelectedDropZone(element);
+        updateDeleteControls(element);
+        updateMediaControlState(element);
+    }
+
+    function nodeCanBeDeleted(element) {
+        if (!element || !element.id || !state.data.tree) {
+            return false;
+        }
+        if (element.id === state.data.tree.id) {
+            return false;
+        }
+        return !['global_header', 'global_footer'].includes(element.type || '');
+    }
+
+    function updateDeleteControls(element) {
+        deleteNodeButtons.forEach((button) => {
+            button.disabled = !nodeCanBeDeleted(element);
+            button.title = button.disabled ? 'Select a page-content block to delete.' : 'Delete this block';
+        });
+    }
+
+    function nodeSupportsImageControls(element) {
+        return Boolean(element && ['image', 'logo'].includes(element.type || ''));
+    }
+
+    function nodeSupportsBackgroundControls(element) {
+        return Boolean(element && ['page_content', 'section', 'container', 'column', 'grid', 'footer_column'].includes(element.type || ''));
+    }
+
+    function safeMediaPath(value) {
+        return typeof value === 'string' && /^\/[a-zA-Z0-9_\/.-]+\.(?:jpg|jpeg|png|webp|gif)$/.test(value) && !value.includes('..') && !value.includes('\\');
+    }
+
+    function updateMediaControlState(element) {
+        const showImage = nodeSupportsImageControls(element);
+        const showBackground = nodeSupportsBackgroundControls(element);
+        if (imageControls) {
+            imageControls.hidden = !showImage;
+        }
+        if (backgroundControls) {
+            backgroundControls.hidden = !showBackground;
+        }
+        if (!selectedImagePreview) {
+            return;
+        }
+        const path = element ? String(getPath(element, 'settings.content.image_path') || '') : '';
+        const alt = element ? String(getPath(element, 'settings.content.alt_text') || element.name || 'Selected image') : 'Choose image';
+        if (showImage && safeMediaPath(path)) {
+            selectedImagePreview.innerHTML = '<img src="' + escapeHtml(path) + '" alt="' + escapeHtml(alt) + '" loading="lazy"><code>' + escapeHtml(path) + '</code>';
+        } else if (showImage) {
+            selectedImagePreview.innerHTML = '<span>Choose image</span><small>No image selected for this block.</small>';
+        } else {
+            selectedImagePreview.innerHTML = '<span>Select an image block</span>';
+        }
     }
 
     function syncSidebarContentField(field, value) {
@@ -445,12 +512,17 @@
         return response.json();
     }
 
-    async function loadMedia() {
-        if (!mediaListEl || mediaLoaded) {
+    async function loadMedia(force) {
+        if (mediaLoaded && !force) {
+            renderMedia(mediaItems);
+            renderMediaPicker(mediaItems);
             return;
         }
         if (mediaMessageEl) {
             mediaMessageEl.textContent = 'Loading media library...';
+        }
+        if (mediaPickerMessage) {
+            mediaPickerMessage.textContent = 'Loading media library...';
         }
         const result = await api('list_media', { page: state.page });
         mediaLoaded = true;
@@ -458,9 +530,14 @@
             if (mediaMessageEl) {
                 mediaMessageEl.textContent = result.message || 'Media library is unavailable.';
             }
+            if (mediaPickerMessage) {
+                mediaPickerMessage.textContent = result.message || 'Media library is unavailable.';
+            }
             return;
         }
-        renderMedia(result.media || []);
+        mediaItems = result.media || [];
+        renderMedia(mediaItems);
+        renderMediaPicker(mediaItems);
     }
 
     function renderMedia(media) {
@@ -474,27 +551,114 @@
         media.forEach((asset) => {
             const card = document.createElement('article');
             card.className = 'sbp-media-card';
-            const title = asset.title || asset.original_name || asset.file_path || 'Media asset';
-            const alt = asset.alt_text || title;
-            card.innerHTML = '<img src="' + escapeHtml(asset.file_path || '') + '" alt="' + escapeHtml(alt) + '" loading="lazy">'
-                + '<strong>' + escapeHtml(title) + '</strong>'
-                + '<small>' + escapeHtml(asset.category || 'misc') + '</small>'
-                + '<code>' + escapeHtml(asset.file_path || '') + '</code>'
-                + '<div class="sbp-media-actions"><button type="button" data-bp-set-media-image>Set as image</button><button type="button" data-bp-set-media-background>Set as background</button></div>';
+            card.innerHTML = mediaCardHtml(asset, true);
             card.querySelector('[data-bp-set-media-image]').addEventListener('click', () => applyMediaToSelected(asset, 'image'));
             card.querySelector('[data-bp-set-media-background]').addEventListener('click', () => applyMediaToSelected(asset, 'background'));
             mediaListEl.appendChild(card);
         });
     }
 
+    function mediaCardHtml(asset, includeDualActions) {
+        const path = asset.file_path || asset.path || '';
+        const title = asset.title || asset.original_name || path || 'Media asset';
+        const alt = asset.alt_text || title;
+        const actions = includeDualActions
+            ? '<div class="sbp-media-actions"><button type="button" data-bp-set-media-image>Set as image</button><button type="button" data-bp-set-media-background>Set as background</button></div>'
+            : '<div class="sbp-media-actions"><button type="button" data-bp-pick-media>Select image</button></div>';
+        return '<img src="' + escapeHtml(path) + '" alt="' + escapeHtml(alt) + '" loading="lazy">'
+            + '<strong>' + escapeHtml(title) + '</strong>'
+            + '<small>' + escapeHtml(asset.category || 'misc') + '</small>'
+            + '<code>' + escapeHtml(path) + '</code>'
+            + actions;
+    }
+
+    function filteredMediaItems() {
+        const needle = mediaSearch ? mediaSearch.value.trim().toLowerCase() : '';
+        if (!needle) {
+            return mediaItems;
+        }
+        return mediaItems.filter((asset) => {
+            const haystack = [
+                asset.title,
+                asset.original_name,
+                asset.file_path || asset.path,
+                asset.category,
+                asset.alt_text
+            ].join(' ').toLowerCase();
+            return haystack.includes(needle);
+        });
+    }
+
+    function renderMediaPicker(media) {
+        if (!mediaPickerGrid) {
+            return;
+        }
+        const items = mediaSearch ? filteredMediaItems() : media;
+        mediaPickerGrid.innerHTML = '';
+        if (mediaPickerMessage) {
+            mediaPickerMessage.textContent = items.length ? 'Select an image to apply to the selected element.' : 'No matching uploaded media found.';
+        }
+        items.forEach((asset) => {
+            const card = document.createElement('article');
+            card.className = 'sbp-media-picker-card';
+            card.innerHTML = mediaCardHtml(asset, false);
+            const button = card.querySelector('[data-bp-pick-media]');
+            if (button) {
+                button.textContent = currentMediaMode === 'background' ? 'Set as background' : 'Set as image';
+                button.addEventListener('click', () => applyMediaToSelected(asset, currentMediaMode));
+            }
+            mediaPickerGrid.appendChild(card);
+        });
+    }
+
+    function openMediaPicker(mode) {
+        const element = findElement(state.selectedId);
+        currentMediaMode = mode === 'background' ? 'background' : 'image';
+        if (!element) {
+            setStatus('Select an element first', 'error');
+            return;
+        }
+        if (currentMediaMode === 'image' && !nodeSupportsImageControls(element)) {
+            setStatus('Select an image or logo block first', 'error');
+            return;
+        }
+        if (currentMediaMode === 'background' && !nodeSupportsBackgroundControls(element)) {
+            setStatus('Select a section or container first', 'error');
+            return;
+        }
+        if (mediaPicker) {
+            mediaPicker.hidden = false;
+            mediaPicker.setAttribute('aria-hidden', 'false');
+        }
+        if (mediaPickerContext) {
+            mediaPickerContext.textContent = currentMediaMode === 'background'
+                ? 'Choose an uploaded image for the selected background.'
+                : 'Choose an uploaded image for the selected image block.';
+        }
+        loadMedia(false);
+        renderMediaPicker(mediaItems);
+        if (mediaSearch) {
+            mediaSearch.focus({ preventScroll: true });
+        }
+    }
+
+    function closeMediaPicker() {
+        if (!mediaPicker) {
+            return;
+        }
+        mediaPicker.hidden = true;
+        mediaPicker.setAttribute('aria-hidden', 'true');
+    }
+
     function applyMediaToSelected(asset, mode) {
         const element = findElement(state.selectedId);
-        if (!element || !asset || !asset.file_path) {
+        const path = asset && (asset.file_path || asset.path || '');
+        if (!element || !path) {
             setStatus('Select an element first', 'error');
             return;
         }
         if (mode === 'background') {
-            updateElementStyleField(element, 'background_image', asset.file_path);
+            updateElementStyleField(element, 'background_image', path);
             const style = ensureStyle(element);
             if (!style.background_size) {
                 style.background_size = 'cover';
@@ -509,10 +673,11 @@
             fillFields(element);
             sendLivePreviewPatch(element, '', 'background_image');
             showTab('style');
+            closeMediaPicker();
             return;
         }
 
-        updateElementContentField(element, 'image_path', asset.file_path);
+        updateElementContentField(element, 'image_path', path);
         if (asset.alt_text && !getPath(element, 'settings.content.alt_text')) {
             updateElementContentField(element, 'alt_text', asset.alt_text);
         }
@@ -520,6 +685,85 @@
         fillFields(element);
         sendLivePreviewPatch(element, 'image_path', '');
         showTab('content');
+        closeMediaPicker();
+    }
+
+    function clearSelectedImage() {
+        const element = findElement(state.selectedId);
+        if (!nodeSupportsImageControls(element)) {
+            setStatus('Select an image block first', 'error');
+            return;
+        }
+        const content = ensureContent(element);
+        content.image_path = '';
+        markDirty();
+        fillFields(element);
+        sendLivePreviewPatch(element, 'image_path', '');
+    }
+
+    function clearSelectedBackground() {
+        const element = findElement(state.selectedId);
+        if (!nodeSupportsBackgroundControls(element)) {
+            setStatus('Select a section or container first', 'error');
+            return;
+        }
+        const style = ensureStyle(element);
+        style.background_image = '';
+        sendLivePreviewPatch(element, '', 'background_image');
+        delete style.background_image;
+        markDirty();
+        fillFields(element);
+    }
+
+    async function uploadSelectedMedia(file) {
+        const element = findElement(state.selectedId);
+        if (!nodeSupportsImageControls(element)) {
+            setStatus('Select an image block first', 'error');
+            return;
+        }
+        if (!file) {
+            return;
+        }
+        if (!/\.(?:jpe?g|png|webp)$/i.test(file.name || '')) {
+            setStatus('Upload rejected: JPG, PNG, or WebP only', 'error');
+            return;
+        }
+        if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+            setStatus('Upload rejected: image must be 5MB or smaller', 'error');
+            return;
+        }
+
+        const content = ensureContent(element);
+        const formData = new FormData();
+        formData.set('action', 'upload_media');
+        formData.set('csrf_token', state.csrf);
+        formData.set('slug', state.page);
+        formData.set('category', 'pages');
+        formData.set('alt_text', content.alt_text || element.name || 'Builder image');
+        formData.set('media_file', file);
+
+        setStatus('Uploading image', 'saving');
+        let result = null;
+        try {
+            const response = await fetch(state.apiUrl, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: formData
+            });
+            result = await response.json();
+        } catch (error) {
+            setStatus('Upload failed', 'error');
+            return;
+        }
+        if (!result || !result.ok || !result.media) {
+            setStatus((result && result.message) || 'Upload rejected', 'error');
+            return;
+        }
+
+        mediaLoaded = false;
+        await loadMedia(true);
+        applyMediaToSelected(result.media, 'image');
+        setStatus('Unsaved', 'unsaved');
     }
 
     // Refresh preview logic renders current JSON through the API and loads a CSP-safe preview route.
@@ -607,6 +851,43 @@
         setStatus('Saved', 'saved');
     }
 
+    async function deleteSelectedNode() {
+        if (!parseJson()) {
+            return;
+        }
+        const element = findElement(state.selectedId);
+        if (!nodeCanBeDeleted(element)) {
+            setStatus('This block cannot be deleted', 'error');
+            return;
+        }
+        if (!window.confirm('Delete this block?')) {
+            return;
+        }
+        setStatus('Saving', 'saving');
+        const result = await api('delete_node', {
+            page: state.page,
+            node_id: state.selectedId
+        });
+        if (!result.ok) {
+            setStatus(result.message || 'Block could not be deleted', 'error');
+            return;
+        }
+        if (result.page) {
+            state.data = result.page;
+        }
+        state.dirty = false;
+        state.storageState = result.storage_state || 'storage_ready';
+        state.sourceLabel = result.source_label || state.sourceLabel;
+        state.selectedId = result.next_node_id || (state.data.tree && state.data.tree.id) || null;
+        syncJson();
+        renderTree();
+        fillFields(findElement(state.selectedId));
+        updateStorageLabel();
+        await refreshPreview();
+        highlightPreviewNode(state.selectedId);
+        setStatus('Saved', 'saved');
+    }
+
     async function savePrimaryAction() {
         if (state.activeTab === 'json' || !state.selectedId || !findElement(state.selectedId)) {
             await saveJson();
@@ -683,6 +964,47 @@
         syncJson();
         renderTree();
         fillFields(findElement(state.selectedId));
+        await refreshPreview();
+        highlightPreviewNode(state.selectedId);
+        setStatus('Saved', 'saved');
+    }
+
+    async function addWidgetAtCanvasTarget(widgetType, targetNodeId, placement) {
+        if (!parseJson()) {
+            return;
+        }
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(String(widgetType || '')) || !/^[a-zA-Z0-9_-]{1,140}$/.test(String(targetNodeId || ''))) {
+            setStatus('Invalid canvas drop', 'error');
+            return;
+        }
+        if (!['inside', 'before', 'after'].includes(String(placement || ''))) {
+            setStatus('Invalid canvas placement', 'error');
+            return;
+        }
+        setStatus('Saving', 'saving');
+        const result = await api('add_node', {
+            page: state.page,
+            slug: state.page,
+            widget_type: widgetType,
+            target_node_id: targetNodeId,
+            placement
+        });
+        if (!result.ok) {
+            setStatus(result.message || 'Invalid canvas drop', 'error');
+            return;
+        }
+        if (result.page) {
+            state.data = result.page;
+        }
+        state.dirty = false;
+        state.selectedId = result.node_id || (result.node && result.node.id) || state.selectedId;
+        state.storageState = result.storage_state || 'storage_ready';
+        state.sourceLabel = result.source_label || state.sourceLabel;
+        updateStorageLabel();
+        syncJson();
+        renderTree();
+        fillFields(findElement(state.selectedId));
+        showTab('content');
         await refreshPreview();
         highlightPreviewNode(state.selectedId);
         setStatus('Saved', 'saved');
@@ -785,11 +1107,20 @@
 
     shell.querySelectorAll('[data-sbp-widget-type]').forEach((card) => {
         card.addEventListener('dragstart', (event) => {
+            state.activeDragWidgetType = card.dataset.sbpWidgetType || '';
             event.dataTransfer.effectAllowed = 'copy';
-            event.dataTransfer.setData('application/x-sbp-widget-type', card.dataset.sbpWidgetType || '');
+            event.dataTransfer.setData('application/x-sbp-widget-type', state.activeDragWidgetType);
+            event.dataTransfer.setData('text/plain', state.activeDragWidgetType);
             card.classList.add('is-dragging');
+            shell.classList.add('is-widget-dragging');
+            notifyPreviewDrag('sbp-drag-start', state.activeDragWidgetType);
         });
-        card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
+        card.addEventListener('dragend', () => {
+            state.activeDragWidgetType = '';
+            card.classList.remove('is-dragging');
+            shell.classList.remove('is-widget-dragging');
+            notifyPreviewDrag('sbp-drag-end', '');
+        });
         card.addEventListener('click', () => addWidgetToParent(card.dataset.sbpWidgetType || '', state.selectedId || '', 'end'));
     });
 
@@ -862,6 +1193,55 @@
         button.addEventListener('click', saveSelectedNode);
     });
 
+    deleteNodeButtons.forEach((button) => {
+        button.addEventListener('click', deleteSelectedNode);
+    });
+
+    shell.querySelectorAll('[data-bp-open-media-picker]').forEach((button) => {
+        button.addEventListener('click', () => openMediaPicker(button.dataset.bpMediaMode || 'image'));
+    });
+
+    shell.querySelectorAll('[data-bp-clear-image]').forEach((button) => {
+        button.addEventListener('click', clearSelectedImage);
+    });
+
+    shell.querySelectorAll('[data-bp-clear-background]').forEach((button) => {
+        button.addEventListener('click', clearSelectedBackground);
+    });
+
+    shell.querySelectorAll('[data-bp-upload-trigger]').forEach((button) => {
+        button.addEventListener('click', () => {
+            currentMediaMode = 'image';
+            if (uploadInput) {
+                uploadInput.value = '';
+                uploadInput.click();
+            }
+        });
+    });
+
+    if (uploadInput) {
+        uploadInput.addEventListener('change', () => {
+            const file = uploadInput.files && uploadInput.files[0] ? uploadInput.files[0] : null;
+            uploadSelectedMedia(file);
+        });
+    }
+
+    if (mediaPicker) {
+        mediaPicker.addEventListener('click', (event) => {
+            if (event.target === mediaPicker) {
+                closeMediaPicker();
+            }
+        });
+    }
+
+    document.querySelectorAll('[data-bp-media-picker-close]').forEach((button) => {
+        button.addEventListener('click', closeMediaPicker);
+    });
+
+    if (mediaSearch) {
+        mediaSearch.addEventListener('input', () => renderMediaPicker(mediaItems));
+    }
+
     const resetButton = shell.querySelector('[data-bp-reset-sample]');
     if (resetButton) {
         resetButton.addEventListener('click', resetSample);
@@ -891,6 +1271,20 @@
         const data = event.data || {};
         if (data.type === 'sbp-preview-ready') {
             highlightPreviewNode(state.selectedId);
+            if (state.activeDragWidgetType) {
+                notifyPreviewDrag('sbp-drag-start', state.activeDragWidgetType);
+            }
+            return;
+        }
+        if (data.type === 'sbp-widget-dropped') {
+            if (typeof data.widgetType !== 'string' || typeof data.targetNodeId !== 'string' || typeof data.placement !== 'string') {
+                return;
+            }
+            state.activeDragWidgetType = '';
+            notifyPreviewDrag('sbp-drag-end', '');
+            shell.classList.remove('is-widget-dragging');
+            shell.querySelectorAll('.is-dragging').forEach((item) => item.classList.remove('is-dragging'));
+            addWidgetAtCanvasTarget(data.widgetType, data.targetNodeId, data.placement);
             return;
         }
         if (data.type === 'sbp-inline-field-updated') {
@@ -939,6 +1333,13 @@
         frame.contentWindow.postMessage({ type: 'sbp-node-highlight', nodeId: id }, window.location.origin);
     }
 
+    function notifyPreviewDrag(type, widgetType) {
+        if (!frame || !frame.contentWindow) {
+            return;
+        }
+        frame.contentWindow.postMessage({ type, widgetType: widgetType || '' }, window.location.origin);
+    }
+
     function sendLivePreviewPatch(element, field, styleField) {
         if (!frame || !frame.contentWindow || !element) {
             return;
@@ -965,6 +1366,140 @@
     function initBuilderProPreviewDocument() {
         const root = document.querySelector('.sbp-rendered-page') || document.body;
         const safeOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+        let activeCanvasDragWidget = '';
+        let activeDropTarget = null;
+        let activeDropPlacement = '';
+        const dropIndicator = document.createElement('div');
+        dropIndicator.className = 'sbp-canvas-drop-indicator';
+        dropIndicator.setAttribute('aria-hidden', 'true');
+        dropIndicator.innerHTML = '<span></span>';
+        document.body.appendChild(dropIndicator);
+
+        function clearCanvasDropIndicator() {
+            if (activeDropTarget) {
+                activeDropTarget.classList.remove('sbp-canvas-drop-before', 'sbp-canvas-drop-inside', 'sbp-canvas-drop-after');
+            }
+            activeDropTarget = null;
+            activeDropPlacement = '';
+            dropIndicator.classList.remove('is-active', 'is-before', 'is-inside', 'is-after');
+            dropIndicator.removeAttribute('style');
+        }
+
+        function widgetTypeFromDragEvent(event) {
+            if (activeCanvasDragWidget) {
+                return activeCanvasDragWidget;
+            }
+            if (!event.dataTransfer) {
+                return '';
+            }
+            return event.dataTransfer.getData('application/x-sbp-widget-type') || event.dataTransfer.getData('text/plain') || '';
+        }
+
+        function canvasTargetFromEvent(event) {
+            if (!(event.target instanceof Element)) {
+                return null;
+            }
+            const target = event.target.closest('[data-sbp-node-id]');
+            return target && root.contains(target) ? target : null;
+        }
+
+        function placementFromPointer(event, target) {
+            const rect = target.getBoundingClientRect();
+            const height = Math.max(rect.height, 1);
+            const ratio = (event.clientY - rect.top) / height;
+            if (ratio <= 0.25) {
+                return 'before';
+            }
+            if (ratio >= 0.75) {
+                return 'after';
+            }
+            return 'inside';
+        }
+
+        function canvasDropResolution(event) {
+            const target = canvasTargetFromEvent(event);
+            if (!target) {
+                return null;
+            }
+            const placement = placementFromPointer(event, target);
+            if (placement === 'inside' && target.dataset.sbpDropTarget !== '1') {
+                const parentDropTarget = target.parentElement ? target.parentElement.closest('[data-sbp-drop-target="1"]') : null;
+                if (parentDropTarget && root.contains(parentDropTarget)) {
+                    return { target: parentDropTarget, placement: 'inside' };
+                }
+            }
+
+            return { target, placement };
+        }
+
+        function showCanvasDropIndicator(event, target, placement) {
+            if (activeDropTarget && activeDropTarget !== target) {
+                activeDropTarget.classList.remove('sbp-canvas-drop-before', 'sbp-canvas-drop-inside', 'sbp-canvas-drop-after');
+            }
+            activeDropTarget = target;
+            activeDropPlacement = placement;
+            target.classList.remove('sbp-canvas-drop-before', 'sbp-canvas-drop-inside', 'sbp-canvas-drop-after');
+            target.classList.add('sbp-canvas-drop-' + placement);
+
+            const rect = target.getBoundingClientRect();
+            const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+            const scrollLeft = window.scrollX || document.documentElement.scrollLeft || 0;
+            const label = placement === 'inside' ? 'Drop inside' : (placement === 'before' ? 'Drop before' : 'Drop after');
+            dropIndicator.querySelector('span').textContent = label;
+            dropIndicator.className = 'sbp-canvas-drop-indicator is-active is-' + placement;
+            if (placement === 'inside') {
+                dropIndicator.style.left = (rect.left + scrollLeft) + 'px';
+                dropIndicator.style.top = (rect.top + scrollTop) + 'px';
+                dropIndicator.style.width = rect.width + 'px';
+                dropIndicator.style.height = rect.height + 'px';
+            } else {
+                dropIndicator.style.left = (rect.left + scrollLeft) + 'px';
+                dropIndicator.style.top = ((placement === 'before' ? rect.top : rect.bottom) + scrollTop - 2) + 'px';
+                dropIndicator.style.width = rect.width + 'px';
+                dropIndicator.style.height = '4px';
+            }
+        }
+
+        function handleCanvasDragOver(event) {
+            const widgetType = widgetTypeFromDragEvent(event);
+            if (!widgetType) {
+                return;
+            }
+            const resolution = canvasDropResolution(event);
+            if (!resolution) {
+                clearCanvasDropIndicator();
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.dataTransfer) {
+                event.dataTransfer.dropEffect = 'copy';
+            }
+            showCanvasDropIndicator(event, resolution.target, resolution.placement);
+        }
+
+        function handleCanvasDrop(event) {
+            const widgetType = widgetTypeFromDragEvent(event);
+            const resolution = canvasDropResolution(event);
+            const target = (resolution && resolution.target) || activeDropTarget;
+            if (!widgetType || !target || !target.dataset.sbpNodeId) {
+                clearCanvasDropIndicator();
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            const placement = (resolution && resolution.placement) || activeDropPlacement || placementFromPointer(event, target);
+            window.parent.postMessage({
+                type: 'sbp-widget-dropped',
+                widgetType,
+                targetNodeId: target.dataset.sbpNodeId || '',
+                targetNodeType: target.dataset.sbpNodeType || '',
+                placement
+            }, safeOrigin);
+            activeCanvasDragWidget = '';
+            root.classList.remove('is-canvas-dragging');
+            clearCanvasDropIndicator();
+        }
 
         function editableTargetFromEvent(event) {
             if (!(event.target instanceof Element)) {
@@ -1091,6 +1626,28 @@
             });
         }
 
+        function imagePlaceholderHtml(label) {
+            return '<div class="sbp-builder-image-placeholder" role="img" aria-label="' + escapeHtml(label || 'Builder image') + '">'
+                + '<span aria-hidden="true"></span><strong>Image Placeholder</strong><small>' + escapeHtml(label || 'Choose image') + '</small></div>';
+        }
+
+        function replaceImageWithPlaceholder(selected, label) {
+            if (selected.matches('figure')) {
+                selected.innerHTML = imagePlaceholderHtml(label);
+                return selected;
+            }
+            const figure = document.createElement('figure');
+            figure.className = selected.className || 'sbp-el sbp-type-image';
+            ['data-sbp-element', 'data-sbp-node-id', 'data-sbp-node-type', 'data-sbp-node-name', 'data-sbp-editable'].forEach((name) => {
+                if (selected.hasAttribute(name)) {
+                    figure.setAttribute(name, selected.getAttribute(name) || '');
+                }
+            });
+            figure.innerHTML = imagePlaceholderHtml(label);
+            selected.replaceWith(figure);
+            return figure;
+        }
+
         function patchNode(data) {
             const selected = document.querySelector('[data-sbp-node-id="' + escapeCssIdentifier(data.nodeId || '') + '"]');
             if (!selected) {
@@ -1105,9 +1662,29 @@
                     fieldEl.textContent = content[field] == null ? '' : String(content[field]);
                 }
             });
-            if (data.nodeType === 'image' && content.image_path) {
-                selected.setAttribute('src', content.image_path);
-                selected.setAttribute('alt', content.alt_text || '');
+            if (data.nodeType === 'image') {
+                let imageOwner = selected;
+                let img = selected.matches('img') ? selected : selected.querySelector('img');
+                if (content.image_path && safePreviewMediaPath(content.image_path)) {
+                    if (!img && imageOwner.matches('figure')) {
+                        imageOwner.innerHTML = '<img alt="" loading="lazy">';
+                        img = imageOwner.querySelector('img');
+                    }
+                    if (img) {
+                        img.setAttribute('src', content.image_path);
+                        img.setAttribute('alt', content.alt_text || '');
+                    }
+                } else if (Object.prototype.hasOwnProperty.call(content, 'image_path')) {
+                    imageOwner = replaceImageWithPlaceholder(selected, content.alt_text || 'Choose image');
+                } else if (content.alt_text && imageOwner.matches('figure')) {
+                    const label = imageOwner.querySelector('.sbp-builder-image-placeholder small');
+                    if (label) {
+                        label.textContent = content.alt_text;
+                    }
+                    imageOwner.querySelector('.sbp-builder-image-placeholder')?.setAttribute('aria-label', content.alt_text);
+                } else if (content.alt_text && img) {
+                    img.setAttribute('alt', content.alt_text);
+                }
                 return;
             }
             if (data.nodeType === 'logo') {
@@ -1129,6 +1706,15 @@
                 return;
             }
         }
+
+        root.addEventListener('dragenter', handleCanvasDragOver, true);
+        root.addEventListener('dragover', handleCanvasDragOver, true);
+        root.addEventListener('drop', handleCanvasDrop, true);
+        root.addEventListener('dragleave', (event) => {
+            if (!(event.relatedTarget instanceof Node) || !root.contains(event.relatedTarget)) {
+                clearCanvasDropIndicator();
+            }
+        }, true);
 
         root.addEventListener('click', (event) => {
             const target = editableTargetFromEvent(event);
@@ -1197,6 +1783,15 @@
             const data = event.data || {};
             if (data.type === 'sbp-node-highlight') {
                 highlight(String(data.nodeId || ''));
+            }
+            if (data.type === 'sbp-drag-start') {
+                activeCanvasDragWidget = String(data.widgetType || '');
+                root.classList.toggle('is-canvas-dragging', activeCanvasDragWidget !== '');
+            }
+            if (data.type === 'sbp-drag-end') {
+                activeCanvasDragWidget = '';
+                root.classList.remove('is-canvas-dragging');
+                clearCanvasDropIndicator();
             }
             if (data.type === 'sbp-apply-preview-patch' || data.type === 'sbp-node-live-patch') {
                 patchNode(data);

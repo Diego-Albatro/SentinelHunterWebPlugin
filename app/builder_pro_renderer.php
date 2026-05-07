@@ -78,8 +78,8 @@ function builder_pro_render_element(array $element, array $context, array &$stat
         'global_header' => '<div' . $attrs . '>' . $children . '</div>',
         'header' => '<header' . $attrs . '>' . $children . '</header>',
         'section' => builder_pro_render_section($attrs, $content, $children, $context),
-        'page_content' => '<main' . $attrs . '>' . $children . '</main>',
-        'container', 'grid', 'column' => '<div' . $attrs . '>' . $children . '</div>',
+        'page_content' => '<main' . $attrs . '>' . builder_pro_children_or_placeholder($children, $context, 'Page Content', 'Drop sections or containers here.') . '</main>',
+        'container', 'grid', 'column' => builder_pro_render_layout_element($attrs, $children, $context, $type),
         'repeater' => builder_pro_render_repeater($attrs, $content, $children, $context),
         'global_footer' => '<div' . $attrs . '>' . $children . '</div>',
         'footer' => '<footer' . $attrs . '>' . $children . '</footer>',
@@ -88,7 +88,7 @@ function builder_pro_render_element(array $element, array $context, array &$stat
         'logo' => builder_pro_render_logo($attrs, $content, $context),
         'heading' => builder_pro_render_heading($attrs, $content, $context),
         'text', 'dynamic_text' => builder_pro_render_text($attrs, $content, $context),
-        'image' => builder_pro_render_image($attrs, $content),
+        'image' => builder_pro_render_image($attrs, $content, $context),
         'button' => builder_pro_render_button($attrs, $content, $context),
         'link' => builder_pro_render_link($attrs, $content, $context),
         'icon' => builder_pro_render_icon($attrs, $content, $context),
@@ -137,13 +137,22 @@ function builder_pro_element_attrs(array $element, array $classes, array $contex
         $attrs['id'] = $advanced['anchor_id'];
     }
     if (!empty($context['builder_pro_preview'])) {
+        $nodeType = (string)($element['type'] ?? '');
         $attrs['data-sbp-node-id'] = (string)($element['id'] ?? '');
-        $attrs['data-sbp-node-type'] = (string)($element['type'] ?? '');
+        $attrs['data-sbp-node-type'] = $nodeType;
         $attrs['data-sbp-node-name'] = (string)($element['name'] ?? '');
         $attrs['data-sbp-editable'] = '1';
+        if (builder_pro_preview_drop_target_type($nodeType)) {
+            $attrs['data-sbp-drop-target'] = '1';
+        }
     }
 
     return builder_pro_attrs($attrs);
+}
+
+function builder_pro_preview_drop_target_type(string $type): bool
+{
+    return in_array($type, ['page_content', 'section', 'container', 'grid', 'column', 'footer_column'], true);
 }
 
 function builder_pro_inline_field_attrs(array $context, string $field): string
@@ -182,10 +191,17 @@ function builder_pro_render_text(string $attrs, array $content, array $context):
     return '<p' . $attrs . '>' . builder_pro_inline_text($context, 'text', builder_pro_content_text($content, 'text', $context)) . '</p>';
 }
 
-function builder_pro_render_image(string $attrs, array $content): string
+function builder_pro_render_image(string $attrs, array $content, array $context = []): string
 {
     $path = (string)($content['image_path'] ?? '');
     if (!builder_pro_validate_media_path($path)) {
+        if (!empty($context['builder_pro_preview'])) {
+            $alt = (string)($content['alt_text'] ?? 'Builder image');
+            return '<figure' . $attrs . '><div class="sbp-builder-image-placeholder" role="img" aria-label="' . builder_pro_escape_attr($alt) . '">'
+                . '<span aria-hidden="true"></span><strong>Image Placeholder</strong><small>' . builder_pro_escape($alt !== '' ? $alt : 'Select media or paste an image path.') . '</small>'
+                . '</div></figure>';
+        }
+
         return '';
     }
     $alt = (string)($content['alt_text'] ?? '');
@@ -301,7 +317,30 @@ function builder_pro_render_section(string $attrs, array $content, string $child
         $component = builder_pro_render_visual_placeholder('visual_placeholder', $sourceType !== '' ? ucwords(str_replace('_', ' ', $sourceType)) : 'Structured content');
     }
 
-    return '<section' . $attrs . '>' . $children . $component . '</section>';
+    $body = $children . $component;
+
+    return '<section' . $attrs . '>' . builder_pro_children_or_placeholder($body, $context, 'Empty Section', 'Drop widgets here.') . '</section>';
+}
+
+function builder_pro_render_layout_element(string $attrs, string $children, array $context, string $type): string
+{
+    $labels = [
+        'container' => ['Empty Container', 'Drop headings, text, images, buttons, or nested layout blocks here.'],
+        'grid' => ['Empty Grid', 'Drop columns or cards here.'],
+        'column' => ['Grid Column', 'Drop widgets inside this column.'],
+    ];
+    $label = $labels[$type] ?? ['Empty Block', 'Drop widgets here.'];
+
+    return '<div' . $attrs . '>' . builder_pro_children_or_placeholder($children, $context, $label[0], $label[1]) . '</div>';
+}
+
+function builder_pro_children_or_placeholder(string $children, array $context, string $label, string $copy): string
+{
+    if (trim($children) !== '' || empty($context['builder_pro_preview'])) {
+        return $children;
+    }
+
+    return '<div class="sbp-empty-placeholder sbp-editor-only"><strong>' . builder_pro_escape($label) . '</strong><span>' . builder_pro_escape($copy) . '</span></div>';
 }
 
 function builder_pro_render_repeater(string $attrs, array $content, string $children, array $context): string

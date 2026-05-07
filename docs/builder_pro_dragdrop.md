@@ -24,7 +24,7 @@ Each card carries a `data-sbp-widget-type` value and can be dragged or clicked. 
 
 Because the Elements palette and Navigator are separate tabs, the Elements tab also includes a selected-parent drop zone. Dragging a widget card onto that zone inserts it into the currently selected section, container, column, or page-content node.
 
-Canvas iframe drag/drop remains limited in Builder-Pro-4R. The preview shows an editor-only note on selected layout nodes directing the admin to Add to Selected or Navigator when direct canvas dropping is not reliable.
+Builder-Pro-4F also supports free canvas drops into the same-origin preview iframe. The parent shell announces active widget drags to the iframe, the preview calculates before/inside/after placement from the pointer location, then the parent calls `add_node` with the chosen target node and placement.
 
 ## Valid Placement Rules
 
@@ -49,10 +49,15 @@ The Up/Down controls are intentionally kept as a reliable keyboard/mouse fallbac
 
 `/admin/builder-pro-api.php` supports:
 
-- `add_node`: creates a default widget node, inserts it under a valid parent, validates the full page JSON, and saves the selected slug.
+- `add_node`: creates a default widget node, inserts it under a valid parent or before/after a canvas target, validates the full page JSON, and saves the selected slug.
 - `move_node`: moves an existing node, rejects cycles and invalid nesting, validates the full page JSON, and saves the selected slug.
+- `delete_node`: removes a selected page-content block, rejects protected global frame nodes, validates the full page JSON, and saves the selected slug.
 
-Both actions require admin login, POST, CSRF, and return JSON only.
+These actions require admin login, POST, CSRF, and return JSON only.
+
+## Widget Rendering Repair
+
+Builder-Pro-4G strengthens the default dropped-widget templates so inserted headings, text, buttons, image placeholders, feature grids, pricing blocks, FAQ blocks, CTA blocks, and code snippets render as useful starter blocks instead of collapsed or broken output.
 
 ## Preservation
 

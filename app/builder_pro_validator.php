@@ -201,7 +201,7 @@ function builder_pro_validate_url(string $url): bool
     }
 
     if (str_starts_with($url, '#')) {
-        return (bool)preg_match('/^#[a-zA-Z0-9_-]{1,120}$/', $url);
+        return $url === '#' || (bool)preg_match('/^#[a-zA-Z0-9_-]{1,120}$/', $url);
     }
 
     return (bool)filter_var($url, FILTER_VALIDATE_URL)
@@ -284,7 +284,7 @@ function builder_pro_validate_content_value(mixed $value, string $path): array
                     $errors[] = "{$childPath} must be a safe URL.";
                 }
             } elseif (is_string($key) && ($key === 'image_path' || str_ends_with($key, '_path'))) {
-                if (!is_string($child) || !builder_pro_validate_media_path($child)) {
+                if (!is_string($child) || ($child !== '' && !builder_pro_validate_media_path($child))) {
                     $errors[] = "{$childPath} must be a safe relative media path.";
                 }
             }
