@@ -34,6 +34,10 @@
     const storageStateLabel = shell.querySelector('[data-bp-storage-state-label]');
     const inspectorEmpty = shell.querySelector('[data-bp-inspector-empty]');
     const contentPanel = shell.querySelector('[data-bp-tab="content"]');
+    const selectedDropZone = shell.querySelector('[data-bp-selected-drop-zone]');
+    const mediaListEl = shell.querySelector('[data-bp-media-list]');
+    const mediaMessageEl = shell.querySelector('[data-bp-media-message]');
+    let mediaLoaded = false;
 
     const contentFieldsByType = {
         logo: ['name', 'settings.content.text', 'settings.content.url', 'settings.content.image_path', 'settings.content.alt_text', 'settings.content.tagline'],
@@ -43,7 +47,8 @@
         heading: ['name', 'settings.content.text', 'settings.content.dynamic_tag'],
         text: ['name', 'settings.content.text', 'settings.content.dynamic_tag'],
         dynamic_text: ['name', 'settings.content.text', 'settings.content.dynamic_tag'],
-        image: ['name', 'settings.content.image_path', 'settings.content.alt_text'],
+        image: ['name', 'settings.content.image_path', 'settings.content.alt_text', 'settings.content.link_url'],
+        page_content: ['name'],
         section: ['name'],
         container: ['name'],
         column: ['name'],
@@ -172,10 +177,21 @@
         return path && path.startsWith(prefix) ? path.slice(prefix.length) : '';
     }
 
+    function styleFieldFromPath(path) {
+        const prefix = 'settings.style.';
+        return path && path.startsWith(prefix) ? path.slice(prefix.length) : '';
+    }
+
     function ensureContent(element) {
         element.settings = element.settings && typeof element.settings === 'object' && !Array.isArray(element.settings) ? element.settings : {};
         element.settings.content = element.settings.content && typeof element.settings.content === 'object' && !Array.isArray(element.settings.content) ? element.settings.content : {};
         return element.settings.content;
+    }
+
+    function ensureStyle(element) {
+        element.settings = element.settings && typeof element.settings === 'object' && !Array.isArray(element.settings) ? element.settings : {};
+        element.settings.style = element.settings.style && typeof element.settings.style === 'object' && !Array.isArray(element.settings.style) ? element.settings.style : {};
+        return element.settings.style;
     }
 
     function updateElementContentField(element, field, value) {
@@ -184,6 +200,15 @@
         }
         const content = ensureContent(element);
         content[field] = value;
+        return true;
+    }
+
+    function updateElementStyleField(element, field, value) {
+        if (!element || !field || !/^[a-zA-Z0-9_-]{1,80}$/.test(field)) {
+            return false;
+        }
+        const style = ensureStyle(element);
+        style[field] = value;
         return true;
     }
 
@@ -336,6 +361,7 @@
         if (responsiveEl) {
             responsiveEl.value = element && element.settings ? JSON.stringify(element.settings.responsive || {}, null, 2) : '';
         }
+        updateSelectedDropZone(element);
     }
 
     function syncSidebarContentField(field, value) {
@@ -369,6 +395,29 @@
         }
     }
 
+    function updateSelectedDropZone(element) {
+        if (!selectedDropZone) {
+            return;
+        }
+        const title = selectedDropZone.querySelector('strong');
+        const copy = selectedDropZone.querySelector('span');
+        if (!element) {
+            if (title) {
+                title.textContent = 'Add to selected';
+            }
+            if (copy) {
+                copy.textContent = 'Select a section, container, column, or page content node first.';
+            }
+            return;
+        }
+        if (title) {
+            title.textContent = 'Add to selected: ' + (element.name || element.type || element.id || 'Element');
+        }
+        if (copy) {
+            copy.textContent = 'Drop here or click a widget card. Invalid child placements are rejected.';
+        }
+    }
+
     // Tab switching logic for the Builder Pro sidebar.
     function showTab(tab) {
         state.activeTab = tab;
@@ -378,6 +427,9 @@
         shell.querySelectorAll('[data-bp-tab]').forEach((panel) => {
             panel.classList.toggle('is-active', panel.dataset.bpTab === tab);
         });
+        if (tab === 'media') {
+            loadMedia();
+        }
     }
 
     async function api(action, payload) {
@@ -391,6 +443,83 @@
             body
         });
         return response.json();
+    }
+
+    async function loadMedia() {
+        if (!mediaListEl || mediaLoaded) {
+            return;
+        }
+        if (mediaMessageEl) {
+            mediaMessageEl.textContent = 'Loading media library...';
+        }
+        const result = await api('list_media', { page: state.page });
+        mediaLoaded = true;
+        if (!result.ok) {
+            if (mediaMessageEl) {
+                mediaMessageEl.textContent = result.message || 'Media library is unavailable.';
+            }
+            return;
+        }
+        renderMedia(result.media || []);
+    }
+
+    function renderMedia(media) {
+        if (!mediaListEl) {
+            return;
+        }
+        mediaListEl.innerHTML = '';
+        if (mediaMessageEl) {
+            mediaMessageEl.textContent = media.length ? 'Select an upload for the current element.' : 'No active uploaded media found.';
+        }
+        media.forEach((asset) => {
+            const card = document.createElement('article');
+            card.className = 'sbp-media-card';
+            const title = asset.title || asset.original_name || asset.file_path || 'Media asset';
+            const alt = asset.alt_text || title;
+            card.innerHTML = '<img src="' + escapeHtml(asset.file_path || '') + '" alt="' + escapeHtml(alt) + '" loading="lazy">'
+                + '<strong>' + escapeHtml(title) + '</strong>'
+                + '<small>' + escapeHtml(asset.category || 'misc') + '</small>'
+                + '<code>' + escapeHtml(asset.file_path || '') + '</code>'
+                + '<div class="sbp-media-actions"><button type="button" data-bp-set-media-image>Set as image</button><button type="button" data-bp-set-media-background>Set as background</button></div>';
+            card.querySelector('[data-bp-set-media-image]').addEventListener('click', () => applyMediaToSelected(asset, 'image'));
+            card.querySelector('[data-bp-set-media-background]').addEventListener('click', () => applyMediaToSelected(asset, 'background'));
+            mediaListEl.appendChild(card);
+        });
+    }
+
+    function applyMediaToSelected(asset, mode) {
+        const element = findElement(state.selectedId);
+        if (!element || !asset || !asset.file_path) {
+            setStatus('Select an element first', 'error');
+            return;
+        }
+        if (mode === 'background') {
+            updateElementStyleField(element, 'background_image', asset.file_path);
+            const style = ensureStyle(element);
+            if (!style.background_size) {
+                style.background_size = 'cover';
+            }
+            if (!style.background_position) {
+                style.background_position = 'center center';
+            }
+            if (!style.background_repeat) {
+                style.background_repeat = 'no-repeat';
+            }
+            markDirty();
+            fillFields(element);
+            sendLivePreviewPatch(element, '', 'background_image');
+            showTab('style');
+            return;
+        }
+
+        updateElementContentField(element, 'image_path', asset.file_path);
+        if (asset.alt_text && !getPath(element, 'settings.content.alt_text')) {
+            updateElementContentField(element, 'alt_text', asset.alt_text);
+        }
+        markDirty();
+        fillFields(element);
+        sendLivePreviewPatch(element, 'image_path', '');
+        showTab('content');
     }
 
     // Refresh preview logic renders current JSON through the API and loads a CSP-safe preview route.
@@ -693,7 +822,7 @@
             }
             setPath(element, input.dataset.bpField, coerceFieldValue(input.dataset.bpField, input.value));
             markDirty();
-            sendLivePreviewPatch(element, contentFieldFromPath(input.dataset.bpField));
+            sendLivePreviewPatch(element, contentFieldFromPath(input.dataset.bpField), styleFieldFromPath(input.dataset.bpField));
         });
     });
 
@@ -729,10 +858,9 @@
         saveButton.addEventListener('click', savePrimaryAction);
     }
 
-    const saveNodeButton = shell.querySelector('[data-bp-save-node]');
-    if (saveNodeButton) {
-        saveNodeButton.addEventListener('click', saveSelectedNode);
-    }
+    shell.querySelectorAll('[data-bp-save-node]').forEach((button) => {
+        button.addEventListener('click', saveSelectedNode);
+    });
 
     const resetButton = shell.querySelector('[data-bp-reset-sample]');
     if (resetButton) {
@@ -811,20 +939,25 @@
         frame.contentWindow.postMessage({ type: 'sbp-node-highlight', nodeId: id }, window.location.origin);
     }
 
-    function sendLivePreviewPatch(element, field) {
+    function sendLivePreviewPatch(element, field, styleField) {
         if (!frame || !frame.contentWindow || !element) {
             return;
         }
         const content = (element.settings && element.settings.content) || {};
+        const style = (element.settings && element.settings.style) || {};
         const patchContent = field && Object.prototype.hasOwnProperty.call(content, field)
             ? { [field]: content[field] }
             : content;
+        const patchStyle = styleField && Object.prototype.hasOwnProperty.call(style, styleField)
+            ? { [styleField]: style[styleField] }
+            : {};
         frame.contentWindow.postMessage({
             type: 'sbp-apply-preview-patch',
             nodeId: element.id || '',
             nodeType: element.type || '',
-            patch: { content: patchContent },
+            patch: { content: patchContent, style: patchStyle },
             content: patchContent,
+            style: patchStyle,
             name: element.name || ''
         }, window.location.origin);
     }
@@ -926,12 +1059,46 @@
             }
         }
 
+        function safePreviewMediaPath(value) {
+            return typeof value === 'string' && /^\/[a-zA-Z0-9_\/.-]+\.(?:jpg|jpeg|png|webp|gif)$/.test(value) && !value.includes('..') && !value.includes('\\');
+        }
+
+        function applyStylePatch(selected, style) {
+            const cssMap = {
+                width: 'width',
+                max_width: 'maxWidth',
+                height: 'height',
+                object_fit: 'objectFit',
+                background_size: 'backgroundSize',
+                background_position: 'backgroundPosition',
+                background_repeat: 'backgroundRepeat',
+                background_color: 'backgroundColor',
+                color: 'color',
+                border_radius: 'borderRadius',
+                radius: 'borderRadius',
+                gap: 'gap'
+            };
+            Object.keys(style || {}).forEach((field) => {
+                const value = style[field] == null ? '' : String(style[field]);
+                if (field === 'background_image') {
+                    selected.style.backgroundImage = safePreviewMediaPath(value) ? 'url("' + value.replace(/"/g, '') + '")' : '';
+                    return;
+                }
+                const cssProperty = cssMap[field];
+                if (cssProperty) {
+                    selected.style[cssProperty] = value;
+                }
+            });
+        }
+
         function patchNode(data) {
             const selected = document.querySelector('[data-sbp-node-id="' + escapeCssIdentifier(data.nodeId || '') + '"]');
             if (!selected) {
                 return;
             }
             const content = (data.patch && data.patch.content) || data.content || {};
+            const style = (data.patch && data.patch.style) || data.style || {};
+            applyStylePatch(selected, style);
             Object.keys(content).forEach((field) => {
                 const fieldEl = selected.querySelector('[data-sbp-content-field="' + escapeCssIdentifier(field) + '"]');
                 if (fieldEl && field !== 'image_path' && field !== 'alt_text') {

@@ -358,13 +358,14 @@ function builder_pro_preview_css(array $context = []): string
 
 .sbp-rendered-page .sbp-visual-placeholder {
     position: relative;
-    min-height: 260px;
+    min-height: 138px;
     display: grid;
     place-items: center;
     gap: 6px;
+    padding: 18px;
     overflow: hidden;
     border: 1px solid var(--sbp-site-line-strong);
-    border-radius: 22px;
+    border-radius: 16px;
     background:
         radial-gradient(circle at 50% 50%, rgba(255, 37, 37, 0.2), transparent 31%),
         linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
@@ -382,20 +383,20 @@ function builder_pro_preview_css(array $context = []): string
 }
 
 .sbp-rendered-page .sbp-radar-ring-one {
-    width: 170px;
-    height: 170px;
+    width: 108px;
+    height: 108px;
     border: 1px solid rgba(255, 37, 37, 0.45);
 }
 
 .sbp-rendered-page .sbp-radar-ring-two {
-    width: 250px;
-    height: 250px;
+    width: 162px;
+    height: 162px;
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .sbp-rendered-page .sbp-radar-sweep {
     width: 1px;
-    height: 120px;
+    height: 82px;
     background: linear-gradient(180deg, rgba(255, 37, 37, 0.9), transparent);
     transform-origin: bottom center;
     transform: translate(-50%, -100%) rotate(42deg);
@@ -410,6 +411,32 @@ function builder_pro_preview_css(array $context = []): string
 .sbp-rendered-page .sbp-visual-placeholder small {
     color: var(--sbp-site-soft);
     font-weight: 800;
+}
+
+.sbp-rendered-page .sbp-type-section.sbp-selected,
+.sbp-rendered-page .sbp-type-container.sbp-selected,
+.sbp-rendered-page .sbp-type-column.sbp-selected,
+.sbp-rendered-page .sbp-type-page_content.sbp-selected {
+    position: relative;
+}
+
+.sbp-rendered-page .sbp-type-section.sbp-selected::after,
+.sbp-rendered-page .sbp-type-container.sbp-selected::after,
+.sbp-rendered-page .sbp-type-column.sbp-selected::after,
+.sbp-rendered-page .sbp-type-page_content.sbp-selected::after {
+    content: "Canvas drag/drop is limited; use Add to Selected or Navigator";
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 6;
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 37, 37, 0.28);
+    border-radius: 999px;
+    background: rgba(5, 5, 5, 0.82);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    pointer-events: none;
 }
 
 .sbp-rendered-page .sbp-type-footer,

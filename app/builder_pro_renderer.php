@@ -189,8 +189,13 @@ function builder_pro_render_image(string $attrs, array $content): string
         return '';
     }
     $alt = (string)($content['alt_text'] ?? '');
+    $image = '<img' . $attrs . builder_pro_attrs(['src' => $path, 'alt' => $alt, 'loading' => 'lazy']) . '>';
+    $url = (string)($content['link_url'] ?? '');
+    if ($url !== '' && builder_pro_validate_url($url)) {
+        return '<a href="' . builder_pro_escape_attr($url) . '">' . $image . '</a>';
+    }
 
-    return '<img' . $attrs . builder_pro_attrs(['src' => $path, 'alt' => $alt, 'loading' => 'lazy']) . '>';
+    return $image;
 }
 
 function builder_pro_render_button(string $attrs, array $content, array $context): string
@@ -288,6 +293,12 @@ function builder_pro_render_section(string $attrs, array $content, string $child
     $sourceType = builder_pro_component_key((string)($content['source_section_type'] ?? ''));
     if ($sourceJson !== [] && $sourceType !== '') {
         $component = builder_pro_render_component_by_type($sourceType, $sourceJson, $context);
+    }
+    if ($component === '' && $sourceJson !== []) {
+        $component = builder_pro_render_component_by_type('cards', $sourceJson, $context);
+    }
+    if ($component === '' && $sourceJson !== []) {
+        $component = builder_pro_render_visual_placeholder('visual_placeholder', $sourceType !== '' ? ucwords(str_replace('_', ' ', $sourceType)) : 'Structured content');
     }
 
     return '<section' . $attrs . '>' . $children . $component . '</section>';
@@ -405,10 +416,18 @@ function builder_pro_style_property_to_css(string $property, mixed $value): arra
         'gap' => ['gap:' . $value . ';'],
         'width' => ['width:' . $value . ';'],
         'max_width' => ['max-width:' . $value . ';'],
+        'height' => ['height:' . $value . ';'],
+        'aspect_ratio' => ['aspect-ratio:' . $value . ';'],
         'grid_template_columns' => ['grid-template-columns:' . $value . ';'],
         'color' => ['color:' . $value . ';'],
         'background_color' => ['background-color:' . $value . ';'],
+        'background_image' => is_string($value) && builder_pro_validate_media_path($value) ? ['background-image:url("' . builder_pro_escape_attr($value) . '");'] : [],
+        'background_size' => ['background-size:' . $value . ';'],
+        'background_position' => ['background-position:' . $value . ';'],
+        'background_repeat' => ['background-repeat:' . $value . ';'],
+        'object_fit' => ['object-fit:' . $value . ';'],
         'radius' => ['border-radius:' . $value . ';'],
+        'border_radius' => ['border-radius:' . $value . ';'],
         'typography' => is_array($value) ? builder_pro_typography_to_css($value) : [],
         'border' => is_array($value) ? builder_pro_border_to_css($value) : [],
         'shadow' => builder_pro_shadow_to_css($value),
