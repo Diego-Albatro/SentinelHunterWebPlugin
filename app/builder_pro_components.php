@@ -291,6 +291,9 @@ function builder_pro_render_visual_placeholder(string $type, ?string $label = nu
 {
     $type = builder_pro_component_key($type);
     $safeLabel = $label !== null && trim($label) !== '' ? $label : ucwords(str_replace('_', ' ', $type));
+    if (stripos($safeLabel, 'Structured CMS data preserved') !== false || stripos($safeLabel, 'Imported CMS Structured Data') !== false) {
+        $safeLabel = 'CMS structured content';
+    }
     $variant = in_array($type, ['radar', 'dashboard', 'media_panel', 'visual_placeholder', 'feature_grid', 'pricing', 'faq', 'timeline', 'metrics', 'docs', 'trust', 'contact'], true)
         ? $type
         : 'visual_placeholder';
@@ -300,7 +303,7 @@ function builder_pro_render_visual_placeholder(string $type, ?string $label = nu
         . '<span class="sbp-radar-ring sbp-radar-ring-two" aria-hidden="true"></span>'
         . '<span class="sbp-radar-sweep" aria-hidden="true"></span>'
         . '<strong>' . builder_pro_component_escape($safeLabel) . '</strong>'
-        . '<small>Builder preview placeholder</small>'
+        . '<small>Editable structured content - JSON/component editor</small>'
         . '</div>';
 }
 

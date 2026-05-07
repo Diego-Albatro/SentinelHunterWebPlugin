@@ -36,6 +36,7 @@ try {
         'save_node' => builder_pro_api_save_node($slug, $nodeId, $nodePatch),
         'add_node' => builder_pro_api_add_node($slug, $parentNodeId, $widgetType, $position, $beforeNodeId, $afterNodeId),
         'move_node' => builder_pro_api_move_node($slug, $nodeId, $targetParentId, $position, $beforeNodeId, $afterNodeId),
+        'list_media' => builder_pro_api_list_media(),
         'validate_json' => builder_pro_api_validate_json($builderJson),
         'render_preview' => builder_pro_api_render_preview($builderJson),
         'reset_sample' => builder_pro_api_reset_sample($slug),
@@ -43,6 +44,16 @@ try {
     };
 } catch (Throwable) {
     builder_pro_admin_json_response(['ok' => false, 'message' => 'Builder Pro request failed.'], 500);
+}
+
+function builder_pro_api_list_media(): void
+{
+    $result = builder_pro_admin_list_media_assets();
+    builder_pro_admin_json_response([
+        'ok' => (bool)($result['ok'] ?? false),
+        'message' => (string)($result['message'] ?? ''),
+        'media' => $result['media'] ?? [],
+    ], ($result['ok'] ?? false) ? 200 : 422);
 }
 
 function builder_pro_api_load_page(string $slug): void

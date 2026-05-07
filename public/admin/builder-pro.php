@@ -102,6 +102,7 @@ if (!headers_sent()) {
                 <button class="sbp-tab-button" type="button" data-bp-tab-button="elements" aria-selected="true">Elements</button>
                 <button class="sbp-tab-button" type="button" data-bp-tab-button="content" aria-selected="false">Content</button>
                 <button class="sbp-tab-button" type="button" data-bp-tab-button="style" aria-selected="false">Style</button>
+                <button class="sbp-tab-button" type="button" data-bp-tab-button="media" aria-selected="false">Media</button>
                 <button class="sbp-tab-button" type="button" data-bp-tab-button="advanced" aria-selected="false">Advanced</button>
                 <button class="sbp-tab-button" type="button" data-bp-tab-button="navigator" aria-selected="false">Navigator</button>
                 <button class="sbp-tab-button" type="button" data-bp-tab-button="json" aria-selected="false">JSON</button>
@@ -126,7 +127,7 @@ if (!headers_sent()) {
                         <button class="sbp-widget-card" type="button" draggable="true" data-bp-widget-card="<?= e($widgetType) ?>" data-sbp-widget-type="<?= e($widgetType) ?>" data-bp-add-widget="<?= e($widgetType) ?>">
                             <span aria-hidden="true"><?= e(substr($widgetLabel, 0, 1)) ?></span>
                             <strong><?= e($widgetLabel) ?></strong>
-                            <small>Add to selected</small>
+                            <small>Drag or click to add</small>
                         </button>
                     <?php endforeach; ?>
                 </div>
@@ -165,6 +166,7 @@ if (!headers_sent()) {
                     <div class="sbp-field"><label>Code Text</label><textarea class="sbp-textarea" data-bp-field="settings.content.code"></textarea></div>
                     <div class="sbp-field"><label>Image Path</label><input class="sbp-input" data-bp-field="settings.content.image_path" type="text"></div>
                     <div class="sbp-field"><label>Alt Text</label><input class="sbp-input" data-bp-field="settings.content.alt_text" type="text"></div>
+                    <div class="sbp-field"><label>Image Link URL</label><input class="sbp-input" data-bp-field="settings.content.link_url" type="text"></div>
                     <div class="sbp-field"><label>Dynamic Tag</label><input class="sbp-input" data-bp-field="settings.content.dynamic_tag" type="text" placeholder="site.name"></div>
                     <button class="sbp-button sbp-button-primary" type="button" data-bp-save-node>Save Selected Element</button>
                 </div>
@@ -182,12 +184,33 @@ if (!headers_sent()) {
                     <div class="sbp-field"><label>Justify Content</label><select class="sbp-select" data-bp-field="settings.style.justify_content"><option value=""></option><option>flex-start</option><option>center</option><option>flex-end</option><option>space-between</option><option>space-around</option><option>space-evenly</option></select></div>
                     <div class="sbp-field"><label>Align Items</label><select class="sbp-select" data-bp-field="settings.style.align_items"><option value=""></option><option>stretch</option><option>flex-start</option><option>center</option><option>flex-end</option><option>baseline</option></select></div>
                     <div class="sbp-field"><label>Gap</label><input class="sbp-input" data-bp-field="settings.style.gap" type="text" placeholder="24px"></div>
+                    <div class="sbp-field"><label>Width</label><input class="sbp-input" data-bp-field="settings.style.width" type="text" placeholder="100%"></div>
+                    <div class="sbp-field"><label>Max Width</label><input class="sbp-input" data-bp-field="settings.style.max_width" type="text" placeholder="640px"></div>
+                    <div class="sbp-field"><label>Height</label><input class="sbp-input" data-bp-field="settings.style.height" type="text" placeholder="auto"></div>
+                    <div class="sbp-field"><label>Object Fit</label><select class="sbp-select" data-bp-field="settings.style.object_fit"><option value=""></option><option>cover</option><option>contain</option><option>fill</option><option>none</option><option>scale-down</option></select></div>
                     <div class="sbp-field"><label>Color</label><input class="sbp-input" data-bp-field="settings.style.color" type="text" placeholder="#ffffff"></div>
                     <div class="sbp-field"><label>Background Color</label><input class="sbp-input" data-bp-field="settings.style.background_color" type="text" placeholder="#050505"></div>
+                    <div class="sbp-field"><label>Background Image</label><input class="sbp-input" data-bp-field="settings.style.background_image" type="text" placeholder="/uploads/example.webp"></div>
+                    <div class="sbp-field"><label>Background Size</label><input class="sbp-input" data-bp-field="settings.style.background_size" type="text" placeholder="cover"></div>
+                    <div class="sbp-field"><label>Background Position</label><input class="sbp-input" data-bp-field="settings.style.background_position" type="text" placeholder="center center"></div>
+                    <div class="sbp-field"><label>Background Repeat</label><select class="sbp-select" data-bp-field="settings.style.background_repeat"><option value=""></option><option>no-repeat</option><option>repeat</option><option>repeat-x</option><option>repeat-y</option></select></div>
                     <div class="sbp-field"><label>Radius</label><input class="sbp-input" data-bp-field="settings.style.radius" type="text" placeholder="14px"></div>
+                    <div class="sbp-field"><label>Border Radius</label><input class="sbp-input" data-bp-field="settings.style.border_radius" type="text" placeholder="14px"></div>
                     <div class="sbp-field"><label>Margin</label><input class="sbp-input" data-bp-field="settings.advanced.margin" type="text" placeholder="0px"></div>
                     <div class="sbp-field"><label>Padding</label><input class="sbp-input" data-bp-field="settings.advanced.padding" type="text" placeholder="24px"></div>
+                    <button class="sbp-button sbp-button-primary" type="button" data-bp-save-node>Save Selected Element</button>
                 </div>
+            </div>
+
+            <div class="sbp-tab-panel" data-bp-tab="media" data-sbp-tab="media">
+                <div class="sbp-panel-title">
+                    <h2>Media</h2>
+                    <span class="sbp-mini-badge">Uploads</span>
+                </div>
+                <p class="sbp-help">Select uploaded media for image widgets or section/container backgrounds.</p>
+                <div class="sbp-message" data-bp-media-message>Loading media library...</div>
+                <div class="sbp-media-grid" data-bp-media-list></div>
+                <button class="sbp-button sbp-button-primary" type="button" data-bp-save-node>Save Selected Element</button>
             </div>
 
             <div class="sbp-tab-panel" data-bp-tab="advanced" data-sbp-tab="advanced">

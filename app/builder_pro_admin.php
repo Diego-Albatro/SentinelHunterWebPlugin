@@ -65,6 +65,47 @@ function builder_pro_admin_render_preview(mixed $json): array
     return builder_pro_render_page($validation['data'], builder_pro_admin_context($validation['data']));
 }
 
+function builder_pro_admin_list_media_assets(int $limit = 80): array
+{
+    $limit = max(1, min(200, $limit));
+    try {
+        $stmt = db()->query("SHOW TABLES LIKE 'media_assets'");
+        if (!$stmt->fetchColumn()) {
+            return ['ok' => false, 'message' => 'Media table is not available.', 'media' => []];
+        }
+
+        $sql = 'SELECT id, original_name, title, file_path, mime_type, file_size, category, alt_text, created_at
+                FROM media_assets
+                WHERE COALESCE(is_archived, 0) = 0
+                ORDER BY created_at DESC, id DESC
+                LIMIT ' . (int)$limit;
+        $rows = db()->query($sql)->fetchAll();
+    } catch (Throwable) {
+        return ['ok' => false, 'message' => 'Media assets could not be loaded.', 'media' => []];
+    }
+
+    $media = [];
+    foreach ($rows as $row) {
+        $path = (string)($row['file_path'] ?? '');
+        if (!builder_pro_validate_media_path($path)) {
+            continue;
+        }
+        $media[] = [
+            'id' => (int)($row['id'] ?? 0),
+            'title' => (string)($row['title'] ?? $row['original_name'] ?? basename($path)),
+            'original_name' => (string)($row['original_name'] ?? ''),
+            'file_path' => $path,
+            'mime_type' => (string)($row['mime_type'] ?? ''),
+            'file_size' => (int)($row['file_size'] ?? 0),
+            'category' => (string)($row['category'] ?? 'misc'),
+            'alt_text' => (string)($row['alt_text'] ?? ''),
+            'created_at' => (string)($row['created_at'] ?? ''),
+        ];
+    }
+
+    return ['ok' => true, 'message' => 'Media assets loaded.', 'media' => $media];
+}
+
 function builder_pro_admin_save_page(string $slug, mixed $json, string $status = 'draft'): array
 {
     return builder_pro_save_page($slug, $json, $status);

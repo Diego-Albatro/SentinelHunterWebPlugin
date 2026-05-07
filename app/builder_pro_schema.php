@@ -114,13 +114,21 @@ function builder_pro_allowed_style_properties(): array
         'gap' => 'length',
         'width' => 'length-or-auto',
         'max_width' => 'length-or-auto',
+        'height' => 'length-or-auto',
+        'aspect_ratio' => 'aspect-ratio',
         'grid_template_columns' => 'grid-template',
         'color' => 'color',
         'background_color' => 'color',
+        'background_image' => 'media-path',
+        'background_size' => 'background-size',
+        'background_position' => 'background-position',
+        'background_repeat' => ['no-repeat', 'repeat', 'repeat-x', 'repeat-y'],
+        'object_fit' => ['cover', 'contain', 'fill', 'none', 'scale-down'],
         'typography' => 'typography',
         'border' => 'border',
         'shadow' => 'shadow',
         'radius' => 'length',
+        'border_radius' => 'length',
     ];
 }
 
@@ -200,7 +208,10 @@ function builder_pro_apply_default_element_content(array $element): array
         'column' => $element['settings']['style'] = array_merge(['display' => 'flex', 'flex_direction' => 'column', 'gap' => '14px'], $element['settings']['style']),
         'heading' => $element['settings']['content']['text'] = 'New heading',
         'text' => $element['settings']['content']['text'] = 'Add supporting copy for this section.',
-        'image' => $element['settings']['content'] = array_merge(['image_path' => '/assets/img/placeholder.png', 'alt_text' => 'Builder image'], $element['settings']['content']),
+        'image' => [
+            $element['settings']['content'] = array_merge(['image_path' => '/assets/img/placeholder.png', 'alt_text' => 'Builder image'], $element['settings']['content']),
+            $element['settings']['style'] = array_merge(['max_width' => '100%', 'height' => 'auto', 'object_fit' => 'cover'], $element['settings']['style']),
+        ],
         'button' => $element['settings']['content'] = array_merge(['button_text' => 'Button', 'button_url' => '#'], $element['settings']['content']),
         'link' => $element['settings']['content'] = array_merge(['text' => 'Link', 'url' => '#'], $element['settings']['content']),
         'pricing_card' => $element['settings']['content'] = array_merge(['name' => 'New Plan', 'price' => 'Manual', 'features' => ['Feature one', 'Feature two'], 'button_text' => 'Choose plan', 'button_url' => '#'], $element['settings']['content']),

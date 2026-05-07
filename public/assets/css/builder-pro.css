@@ -182,7 +182,7 @@ body:has(.sbp-admin-shell) {
 
 .sbp-sidebar-tabs {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     background: #0c0c10;
     border-bottom: 1px solid var(--sbp-line);
 }
@@ -307,6 +307,63 @@ body:has(.sbp-admin-shell) {
     border-color: rgba(255, 37, 37, 0.75);
     background: rgba(255, 37, 37, 0.1);
     box-shadow: 0 0 0 1px rgba(255, 37, 37, 0.16), 0 0 26px rgba(255, 37, 37, 0.18);
+}
+
+.sbp-media-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.sbp-media-card {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--sbp-line);
+    border-radius: 12px;
+    background: #15151c;
+}
+
+.sbp-media-card img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #08080d;
+}
+
+.sbp-media-card strong {
+    color: #f4f4f7;
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+.sbp-media-card code,
+.sbp-media-card small {
+    color: var(--sbp-soft);
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+.sbp-media-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.sbp-media-actions button {
+    min-height: 30px;
+    border: 1px solid var(--sbp-line);
+    border-radius: 8px;
+    background: #20202a;
+    color: #fff;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.sbp-media-actions button:hover {
+    border-color: rgba(255, 37, 37, 0.45);
 }
 
 .sbp-widget-card:hover {

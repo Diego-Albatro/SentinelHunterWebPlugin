@@ -20,9 +20,11 @@ The Elements tab exposes draggable widget cards for common Builder Pro nodes:
 - CTA
 - Code Snippet
 
-Each card carries a `data-sbp-widget-type` value. Dragging a card into the Navigator inserts that widget into the drop target when the parent/child relationship is valid. Clicking a card is the fallback path and adds it to the currently selected parent.
+Each card carries a `data-sbp-widget-type` value and can be dragged or clicked. Dragging a card into the Navigator inserts that widget into the drop target when the parent/child relationship is valid. Clicking a card is the fallback path and adds it to the currently selected parent.
 
 Because the Elements palette and Navigator are separate tabs, the Elements tab also includes a selected-parent drop zone. Dragging a widget card onto that zone inserts it into the currently selected section, container, column, or page-content node.
+
+Canvas iframe drag/drop remains limited in Builder-Pro-4R. The preview shows an editor-only note on selected layout nodes directing the admin to Add to Selected or Navigator when direct canvas dropping is not reliable.
 
 ## Valid Placement Rules
 
