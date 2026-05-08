@@ -193,25 +193,32 @@ function builder_pro_render_text(string $attrs, array $content, array $context):
 
 function builder_pro_render_image(string $attrs, array $content, array $context = []): string
 {
+    $attrs = preg_replace('/class="/', 'class="sbp-image-block ', $attrs, 1) ?? $attrs;
     $path = (string)($content['image_path'] ?? '');
+    $alt = (string)($content['alt_text'] ?? 'Builder image');
+    $frame = '';
     if (!builder_pro_validate_media_path($path)) {
         if (!empty($context['builder_pro_preview'])) {
-            $alt = (string)($content['alt_text'] ?? 'Builder image');
-            return '<figure' . $attrs . '><div class="sbp-builder-image-placeholder" role="img" aria-label="' . builder_pro_escape_attr($alt) . '">'
+            $frame = '<figure class="sbp-image-frame">'
+                . '<div class="sbp-image-placeholder sbp-builder-image-placeholder" role="img" aria-label="' . builder_pro_escape_attr($alt) . '">'
                 . '<span aria-hidden="true"></span><strong>Image Placeholder</strong><small>' . builder_pro_escape($alt !== '' ? $alt : 'Select media or paste an image path.') . '</small>'
                 . '</div></figure>';
+
+            return '<div' . $attrs . '>' . $frame . '</div>';
         }
 
         return '';
     }
-    $alt = (string)($content['alt_text'] ?? '');
-    $image = '<img' . $attrs . builder_pro_attrs(['src' => $path, 'alt' => $alt, 'loading' => 'lazy']) . '>';
+
+    $image = '<figure class="sbp-image-frame"><img class="sbp-image"'
+        . builder_pro_attrs(['src' => $path, 'alt' => $alt, 'loading' => 'lazy'])
+        . '></figure>';
     $url = (string)($content['link_url'] ?? '');
     if ($url !== '' && builder_pro_validate_url($url)) {
-        return '<a href="' . builder_pro_escape_attr($url) . '">' . $image . '</a>';
+        $image = '<a class="sbp-image-link" href="' . builder_pro_escape_attr($url) . '">' . $image . '</a>';
     }
 
-    return $image;
+    return '<div' . $attrs . '>' . $image . '</div>';
 }
 
 function builder_pro_render_button(string $attrs, array $content, array $context): string
@@ -406,9 +413,15 @@ function builder_pro_content_text(array $content, string $key, array $context, s
 function builder_pro_collect_element_css(array $element, string $idClass, array &$state): void
 {
     $settings = is_array($element['settings'] ?? null) ? $element['settings'] : [];
-    $declarations = builder_pro_css_declarations($settings['style'] ?? [], $settings['advanced'] ?? []);
+    $style = is_array($settings['style'] ?? null) ? $settings['style'] : [];
+    if (($element['type'] ?? '') === 'image') {
+        foreach (['background_image', 'background_size', 'background_position', 'background_repeat'] as $imageBackgroundProperty) {
+            unset($style[$imageBackgroundProperty]);
+        }
+    }
+    $declarations = builder_pro_css_declarations($style, $settings['advanced'] ?? []);
     if ($declarations !== '') {
-        $state['css_rules'][] = '.' . $idClass . '{' . $declarations . '}';
+        $state['css_rules'][] = '.sbp-rendered-page .sbp-el.' . $idClass . '{' . $declarations . '}';
     }
 
     $responsive = is_array($settings['responsive'] ?? null) ? $settings['responsive'] : [];
@@ -416,9 +429,15 @@ function builder_pro_collect_element_css(array $element, string $idClass, array 
         if (!is_array($override) || !in_array($breakpoint, array_keys(builder_pro_breakpoints()), true)) {
             continue;
         }
-        $responsiveDeclarations = builder_pro_css_declarations($override['style'] ?? [], $override['advanced'] ?? []);
+        $responsiveStyle = is_array($override['style'] ?? null) ? $override['style'] : [];
+        if (($element['type'] ?? '') === 'image') {
+            foreach (['background_image', 'background_size', 'background_position', 'background_repeat'] as $imageBackgroundProperty) {
+                unset($responsiveStyle[$imageBackgroundProperty]);
+            }
+        }
+        $responsiveDeclarations = builder_pro_css_declarations($responsiveStyle, $override['advanced'] ?? []);
         if ($responsiveDeclarations !== '') {
-            $state['media_rules'][$breakpoint][] = '.' . $idClass . '{' . $responsiveDeclarations . '}';
+            $state['media_rules'][$breakpoint][] = '.sbp-rendered-page .sbp-el.' . $idClass . '{' . $responsiveDeclarations . '}';
         }
     }
 }
@@ -459,6 +478,8 @@ function builder_pro_style_property_to_css(string $property, mixed $value): arra
         'aspect_ratio' => ['aspect-ratio:' . $value . ';'],
         'grid_template_columns' => ['grid-template-columns:' . $value . ';'],
         'color' => ['color:' . $value . ';'],
+        'text_align' => ['text-align:' . $value . ';'],
+        'text_transform' => ['text-transform:' . $value . ';'],
         'background_color' => ['background-color:' . $value . ';'],
         'background_image' => is_string($value) && builder_pro_validate_media_path($value) ? ['background-image:url("' . builder_pro_escape_attr($value) . '");'] : [],
         'background_size' => ['background-size:' . $value . ';'],
@@ -512,8 +533,14 @@ function builder_pro_shadow_to_css(mixed $value): array
     if (($value['preset'] ?? '') === 'soft') {
         return ['box-shadow:0 18px 50px rgba(0,0,0,0.22);'];
     }
+    if (($value['preset'] ?? '') === 'medium') {
+        return ['box-shadow:0 24px 64px rgba(0,0,0,0.32);'];
+    }
     if (($value['preset'] ?? '') === 'deep') {
         return ['box-shadow:0 28px 80px rgba(0,0,0,0.38);'];
+    }
+    if (($value['preset'] ?? '') === 'red_glow') {
+        return ['box-shadow:0 0 0 1px rgba(255,37,37,0.22),0 22px 70px rgba(255,37,37,0.26);'];
     }
 
     return [];
@@ -527,11 +554,14 @@ function builder_pro_advanced_to_css(array $advanced): array
             continue;
         }
         $value = $advanced[$property];
-        if (builder_pro_is_safe_length($value)) {
+        if ($property === 'margin' && builder_pro_is_safe_length_or_auto($value)) {
+            $css[] = $property . ':' . $value . ';';
+        } elseif ($property === 'padding' && builder_pro_is_safe_length($value)) {
             $css[] = $property . ':' . $value . ';';
         } elseif (is_array($value)) {
             foreach (['top', 'right', 'bottom', 'left'] as $side) {
-                if (isset($value[$side]) && builder_pro_is_safe_length($value[$side])) {
+                $valid = $property === 'margin' ? builder_pro_is_safe_length_or_auto($value[$side] ?? null) : builder_pro_is_safe_length($value[$side] ?? null);
+                if (isset($value[$side]) && $valid) {
                     $css[] = $property . '-' . $side . ':' . $value[$side] . ';';
                 }
             }

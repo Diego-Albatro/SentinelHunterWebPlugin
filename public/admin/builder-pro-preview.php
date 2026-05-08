@@ -56,6 +56,8 @@ function builder_pro_preview_headers(string $contentType): void
     }
 
     header('Content-Type: ' . $contentType);
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
     header('X-Robots-Tag: noindex, nofollow');
     header('X-Frame-Options: SAMEORIGIN');
     header("Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'");

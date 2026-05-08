@@ -177,7 +177,7 @@ function builder_pro_validate_style_value(string $property, mixed $value): array
         'background-position' => builder_pro_is_safe_background_position($value) ? [] : ["style.{$property} must be a safe background position."],
         'aspect-ratio' => builder_pro_is_safe_aspect_ratio($value) ? [] : ["style.{$property} must be a safe aspect ratio."],
         'grid-template' => builder_pro_is_safe_grid_template($value) ? [] : ["style.{$property} must be a safe grid template."],
-        'color' => builder_pro_is_safe_color($value) ? [] : ["style.{$property} must be a safe color."],
+        'color' => builder_pro_is_safe_color($value) ? [] : ["style.{$property} must be a safe hex color."],
         'typography' => builder_pro_validate_typography($value, "style.{$property}"),
         'border' => builder_pro_validate_border($value, "style.{$property}"),
         'shadow' => builder_pro_validate_shadow($value, "style.{$property}"),
@@ -353,7 +353,7 @@ function builder_pro_validate_advanced_settings(mixed $advanced, string $path): 
         }
 
         if (in_array($key, ['margin', 'padding'], true)) {
-            $errors = builder_pro_collect_errors($errors, builder_pro_validate_box_sides($value, "{$path}.{$key}"));
+            $errors = builder_pro_collect_errors($errors, builder_pro_validate_box_sides($value, "{$path}.{$key}", $key === 'margin'));
         } elseif ($key === 'z_index' && !is_int($value) && !(is_string($value) && preg_match('/^-?\d{1,5}$/', $value))) {
             $errors[] = "{$path}.z_index must be an integer.";
         } elseif ($key === 'custom_classes') {
@@ -442,8 +442,7 @@ function builder_pro_is_safe_color(mixed $value): bool
 
     $value = trim($value);
 
-    return (bool)preg_match('/^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/', $value)
-        || (bool)preg_match('/^var\(--[a-zA-Z0-9_-]+\)$/', $value);
+    return (bool)preg_match('/^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/', $value);
 }
 
 function builder_pro_is_safe_length(mixed $value): bool
@@ -548,9 +547,11 @@ function builder_pro_validate_typography(mixed $value, string $path): array
     foreach ($value as $key => $item) {
         if (!is_string($key) || !in_array($key, $allowed, true)) {
             $errors[] = "{$path}.{$key} is not an approved typography property.";
-        } elseif (in_array($key, ['size', 'line_height', 'letter_spacing'], true) && !builder_pro_is_safe_length($item)) {
+        } elseif (in_array($key, ['size', 'letter_spacing'], true) && !builder_pro_is_safe_length($item)) {
             $errors[] = "{$path}.{$key} must be a safe length.";
-        } elseif ($key === 'weight' && !(is_string($item) && preg_match('/^(?:[1-9]00|normal|bold|lighter|bolder)$/', $item))) {
+        } elseif ($key === 'line_height' && !builder_pro_is_safe_line_height($item)) {
+            $errors[] = "{$path}.line_height must be a safe line-height.";
+        } elseif ($key === 'weight' && !(is_string($item) && preg_match('/^(?:[3-9]00|normal|bold)$/', $item))) {
             $errors[] = "{$path}.weight is invalid.";
         } elseif ($key === 'family' && !(is_string($item) && preg_match('/^[a-zA-Z0-9 ,"_-]{1,120}$/', $item))) {
             $errors[] = "{$path}.family is invalid.";
@@ -596,7 +597,7 @@ function builder_pro_validate_shadow(mixed $value, string $path): array
 
     $errors = [];
     foreach ($value as $key => $item) {
-        if ($key === 'preset' && !(is_string($item) && in_array($item, ['none', 'soft', 'glow', 'deep'], true))) {
+        if ($key === 'preset' && !(is_string($item) && in_array($item, ['none', 'soft', 'medium', 'glow', 'red_glow', 'deep'], true))) {
             $errors[] = "{$path}.preset is invalid.";
         } elseif (in_array($key, ['x', 'y', 'blur', 'spread'], true) && !builder_pro_is_safe_length($item)) {
             $errors[] = "{$path}.{$key} must be a safe length.";
@@ -610,9 +611,27 @@ function builder_pro_validate_shadow(mixed $value, string $path): array
     return $errors;
 }
 
-function builder_pro_validate_box_sides(mixed $value, string $path): array
+function builder_pro_is_safe_line_height(mixed $value): bool
 {
-    if (builder_pro_is_safe_length($value)) {
+    if (is_int($value) || is_float($value)) {
+        return $value >= 1 && $value <= 2.5;
+    }
+    if (!is_string($value)) {
+        return false;
+    }
+    $value = trim($value);
+    if (preg_match('/^\d(?:\.\d{1,2})?$/', $value)) {
+        $number = (float)$value;
+        return $number >= 1 && $number <= 2.5;
+    }
+
+    return builder_pro_is_safe_length($value);
+}
+
+function builder_pro_validate_box_sides(mixed $value, string $path, bool $allowAuto = false): array
+{
+    $lengthValidator = static fn (mixed $item): bool => $allowAuto ? builder_pro_is_safe_length_or_auto($item) : builder_pro_is_safe_length($item);
+    if ($lengthValidator($value)) {
         return [];
     }
     if (!is_array($value)) {
@@ -623,7 +642,7 @@ function builder_pro_validate_box_sides(mixed $value, string $path): array
     foreach ($value as $key => $item) {
         if (!in_array($key, ['top', 'right', 'bottom', 'left'], true)) {
             $errors[] = "{$path}.{$key} is not a box side.";
-        } elseif (!builder_pro_is_safe_length($item)) {
+        } elseif (!$lengthValidator($item)) {
             $errors[] = "{$path}.{$key} must be a safe length.";
         }
     }

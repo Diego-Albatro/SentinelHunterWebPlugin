@@ -166,9 +166,10 @@ if (!headers_sent()) {
                     <div class="sbp-field"><label>Button URL</label><input class="sbp-input" data-bp-field="settings.content.button_url" type="text"></div>
                     <div class="sbp-field"><label>Plan Name</label><input class="sbp-input" data-bp-field="settings.content.name" type="text"></div>
                     <div class="sbp-field"><label>Price</label><input class="sbp-input" data-bp-field="settings.content.price" type="text"></div>
-                    <div class="sbp-field"><label>Code Label</label><input class="sbp-input" data-bp-field="settings.content.label" type="text"></div>
-                    <div class="sbp-field"><label>Code Text</label><textarea class="sbp-textarea" data-bp-field="settings.content.code"></textarea></div>
+                    <div class="sbp-field" data-bp-code-field hidden><label>Code Label</label><input class="sbp-input" data-bp-field="settings.content.label" type="text"></div>
+                    <div class="sbp-field" data-bp-code-field hidden><label>Code Text</label><textarea class="sbp-textarea" data-bp-field="settings.content.code"></textarea></div>
                     <div class="sbp-image-control" data-bp-image-controls hidden>
+                        <strong>Image Preview</strong>
                         <div class="sbp-image-preview" data-bp-selected-image-preview>
                             <span>Choose image</span>
                         </div>
@@ -195,17 +196,54 @@ if (!headers_sent()) {
                 </div>
                 <p class="sbp-help">Only allowlisted Builder-Pro style values are accepted by the validator.</p>
                 <div class="sbp-inspector">
-                    <div class="sbp-field"><label>Display</label><select class="sbp-select" data-bp-field="settings.style.display"><option value=""></option><option>block</option><option>flex</option><option>grid</option><option>none</option></select></div>
-                    <div class="sbp-field"><label>Flex Direction</label><select class="sbp-select" data-bp-field="settings.style.flex_direction"><option value=""></option><option>row</option><option>column</option><option>row-reverse</option><option>column-reverse</option></select></div>
-                    <div class="sbp-field"><label>Justify Content</label><select class="sbp-select" data-bp-field="settings.style.justify_content"><option value=""></option><option>flex-start</option><option>center</option><option>flex-end</option><option>space-between</option><option>space-around</option><option>space-evenly</option></select></div>
-                    <div class="sbp-field"><label>Align Items</label><select class="sbp-select" data-bp-field="settings.style.align_items"><option value=""></option><option>stretch</option><option>flex-start</option><option>center</option><option>flex-end</option><option>baseline</option></select></div>
-                    <div class="sbp-field"><label>Gap</label><input class="sbp-input" data-bp-field="settings.style.gap" type="text" placeholder="24px"></div>
-                    <div class="sbp-field"><label>Width</label><input class="sbp-input" data-bp-field="settings.style.width" type="text" placeholder="100%"></div>
-                    <div class="sbp-field"><label>Max Width</label><input class="sbp-input" data-bp-field="settings.style.max_width" type="text" placeholder="640px"></div>
-                    <div class="sbp-field"><label>Height</label><input class="sbp-input" data-bp-field="settings.style.height" type="text" placeholder="auto"></div>
-                    <div class="sbp-field"><label>Object Fit</label><select class="sbp-select" data-bp-field="settings.style.object_fit"><option value=""></option><option>cover</option><option>contain</option><option>fill</option><option>none</option><option>scale-down</option></select></div>
-                    <div class="sbp-field"><label>Color</label><input class="sbp-input" data-bp-field="settings.style.color" type="text" placeholder="#ffffff"></div>
-                    <div class="sbp-field"><label>Background Color</label><input class="sbp-input" data-bp-field="settings.style.background_color" type="text" placeholder="#050505"></div>
+                    <div class="sbp-style-context" data-bp-style-context>
+                        <strong>Responsive mode</strong>
+                        <span>Desktop edits base styles. Tablet and Mobile write responsive overrides.</span>
+                    </div>
+                    <div class="sbp-message" data-bp-style-empty hidden>This element has limited style controls for now.</div>
+                    <section class="sbp-style-group" data-bp-style-group="typography">
+                        <h3>Typography</h3>
+                        <div class="sbp-control-grid">
+                            <div class="sbp-field"><label>Font Size</label><input class="sbp-input" data-bp-field="settings.style.typography.size" data-bp-style-control type="text" placeholder="42px"></div>
+                            <div class="sbp-field"><label>Font Weight</label><select class="sbp-select" data-bp-field="settings.style.typography.weight" data-bp-style-control><option value=""></option><option>300</option><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option></select></div>
+                            <div class="sbp-field"><label>Line Height</label><input class="sbp-input" data-bp-field="settings.style.typography.line_height" data-bp-style-control type="text" placeholder="1.2"></div>
+                            <div class="sbp-field"><label>Letter Spacing</label><input class="sbp-input" data-bp-field="settings.style.typography.letter_spacing" data-bp-style-control type="text" placeholder="0px"></div>
+                            <div class="sbp-field"><label>Text Align</label><select class="sbp-select" data-bp-field="settings.style.text_align" data-bp-style-control><option value=""></option><option>left</option><option>center</option><option>right</option></select></div>
+                            <div class="sbp-field"><label>Text Transform</label><select class="sbp-select" data-bp-field="settings.style.text_transform" data-bp-style-control><option value=""></option><option>none</option><option>uppercase</option><option>lowercase</option><option>capitalize</option></select></div>
+                            <div class="sbp-field"><label>Text Color</label><input class="sbp-input" data-bp-field="settings.style.color" data-bp-style-control type="text" placeholder="#ffffff"></div>
+                        </div>
+                    </section>
+                    <section class="sbp-style-group" data-bp-style-group="color">
+                        <h3>Color</h3>
+                        <div class="sbp-field"><label>Background Color</label><input class="sbp-input" data-bp-field="settings.style.background_color" data-bp-style-control type="text" placeholder="#050505"></div>
+                    </section>
+                    <section class="sbp-style-group" data-bp-style-group="layout">
+                        <h3>Layout</h3>
+                        <div class="sbp-control-grid">
+                            <div class="sbp-field"><label>Display</label><select class="sbp-select" data-bp-field="settings.style.display" data-bp-style-control><option value=""></option><option>block</option><option>inline-block</option><option>flex</option><option>grid</option><option>none</option></select></div>
+                            <div class="sbp-field"><label>Flex Direction</label><select class="sbp-select" data-bp-field="settings.style.flex_direction" data-bp-style-control><option value=""></option><option>row</option><option>column</option><option>row-reverse</option><option>column-reverse</option></select></div>
+                            <div class="sbp-field"><label>Justify Content</label><select class="sbp-select" data-bp-field="settings.style.justify_content" data-bp-style-control><option value=""></option><option>flex-start</option><option>center</option><option>flex-end</option><option>space-between</option><option>space-around</option><option>space-evenly</option></select></div>
+                            <div class="sbp-field"><label>Align Items</label><select class="sbp-select" data-bp-field="settings.style.align_items" data-bp-style-control><option value=""></option><option>stretch</option><option>flex-start</option><option>center</option><option>flex-end</option><option>baseline</option></select></div>
+                            <div class="sbp-field"><label>Gap</label><input class="sbp-input" data-bp-field="settings.style.gap" data-bp-style-control type="text" placeholder="24px"></div>
+                            <div class="sbp-field"><label>Width</label><input class="sbp-input" data-bp-field="settings.style.width" data-bp-style-control type="text" placeholder="100%"></div>
+                            <div class="sbp-field"><label>Max Width</label><input class="sbp-input" data-bp-field="settings.style.max_width" data-bp-style-control type="text" placeholder="640px"></div>
+                            <div class="sbp-field"><label>Height</label><input class="sbp-input" data-bp-field="settings.style.height" data-bp-style-control type="text" placeholder="auto"></div>
+                            <div class="sbp-field"><label>Object Fit</label><select class="sbp-select" data-bp-field="settings.style.object_fit" data-bp-style-control><option value=""></option><option>cover</option><option>contain</option><option>fill</option><option>none</option><option>scale-down</option></select></div>
+                        </div>
+                    </section>
+                    <section class="sbp-style-group" data-bp-style-group="spacing">
+                        <h3>Spacing</h3>
+                        <div class="sbp-side-grid">
+                            <div class="sbp-field"><label>Margin Top</label><input class="sbp-input" data-bp-field="settings.advanced.margin.top" data-bp-style-control type="text" placeholder="0px"></div>
+                            <div class="sbp-field"><label>Margin Right</label><input class="sbp-input" data-bp-field="settings.advanced.margin.right" data-bp-style-control type="text" placeholder="auto"></div>
+                            <div class="sbp-field"><label>Margin Bottom</label><input class="sbp-input" data-bp-field="settings.advanced.margin.bottom" data-bp-style-control type="text" placeholder="0px"></div>
+                            <div class="sbp-field"><label>Margin Left</label><input class="sbp-input" data-bp-field="settings.advanced.margin.left" data-bp-style-control type="text" placeholder="auto"></div>
+                            <div class="sbp-field"><label>Padding Top</label><input class="sbp-input" data-bp-field="settings.advanced.padding.top" data-bp-style-control type="text" placeholder="24px"></div>
+                            <div class="sbp-field"><label>Padding Right</label><input class="sbp-input" data-bp-field="settings.advanced.padding.right" data-bp-style-control type="text" placeholder="24px"></div>
+                            <div class="sbp-field"><label>Padding Bottom</label><input class="sbp-input" data-bp-field="settings.advanced.padding.bottom" data-bp-style-control type="text" placeholder="24px"></div>
+                            <div class="sbp-field"><label>Padding Left</label><input class="sbp-input" data-bp-field="settings.advanced.padding.left" data-bp-style-control type="text" placeholder="24px"></div>
+                        </div>
+                    </section>
                     <div class="sbp-background-control" data-bp-background-controls hidden>
                         <div class="sbp-image-actions">
                             <button class="sbp-button" type="button" data-bp-open-media-picker data-bp-media-mode="background">Choose Background Image</button>
@@ -213,14 +251,21 @@ if (!headers_sent()) {
                         </div>
                         <small>Applies media to the selected section, container, column, or page-content background.</small>
                     </div>
-                    <div class="sbp-field"><label>Background Image</label><input class="sbp-input" data-bp-field="settings.style.background_image" type="text" placeholder="/uploads/example.webp"></div>
-                    <div class="sbp-field"><label>Background Size</label><input class="sbp-input" data-bp-field="settings.style.background_size" type="text" placeholder="cover"></div>
-                    <div class="sbp-field"><label>Background Position</label><input class="sbp-input" data-bp-field="settings.style.background_position" type="text" placeholder="center center"></div>
-                    <div class="sbp-field"><label>Background Repeat</label><select class="sbp-select" data-bp-field="settings.style.background_repeat"><option value=""></option><option>no-repeat</option><option>repeat</option><option>repeat-x</option><option>repeat-y</option></select></div>
-                    <div class="sbp-field"><label>Radius</label><input class="sbp-input" data-bp-field="settings.style.radius" type="text" placeholder="14px"></div>
-                    <div class="sbp-field"><label>Border Radius</label><input class="sbp-input" data-bp-field="settings.style.border_radius" type="text" placeholder="14px"></div>
-                    <div class="sbp-field"><label>Margin</label><input class="sbp-input" data-bp-field="settings.advanced.margin" type="text" placeholder="0px"></div>
-                    <div class="sbp-field"><label>Padding</label><input class="sbp-input" data-bp-field="settings.advanced.padding" type="text" placeholder="24px"></div>
+                    <div class="sbp-field"><label>Background Image</label><input class="sbp-input" data-bp-field="settings.style.background_image" data-bp-style-control type="text" placeholder="/uploads/example.webp"></div>
+                    <div class="sbp-field"><label>Background Size</label><input class="sbp-input" data-bp-field="settings.style.background_size" data-bp-style-control type="text" placeholder="cover"></div>
+                    <div class="sbp-field"><label>Background Position</label><input class="sbp-input" data-bp-field="settings.style.background_position" data-bp-style-control type="text" placeholder="center center"></div>
+                    <div class="sbp-field"><label>Background Repeat</label><select class="sbp-select" data-bp-field="settings.style.background_repeat" data-bp-style-control><option value=""></option><option>no-repeat</option><option>repeat</option><option>repeat-x</option><option>repeat-y</option></select></div>
+                    <section class="sbp-style-group" data-bp-style-group="border">
+                        <h3>Border</h3>
+                        <div class="sbp-control-grid">
+                            <div class="sbp-field"><label>Border Width</label><input class="sbp-input" data-bp-field="settings.style.border.width" data-bp-style-control type="text" placeholder="1px"></div>
+                            <div class="sbp-field"><label>Border Style</label><select class="sbp-select" data-bp-field="settings.style.border.style" data-bp-style-control><option value=""></option><option>solid</option><option>dashed</option><option>dotted</option><option>none</option></select></div>
+                            <div class="sbp-field"><label>Border Color</label><input class="sbp-input" data-bp-field="settings.style.border.color" data-bp-style-control type="text" placeholder="#ffffff"></div>
+                            <div class="sbp-field"><label>Radius</label><input class="sbp-input" data-bp-field="settings.style.radius" data-bp-style-control type="text" placeholder="14px"></div>
+                            <div class="sbp-field"><label>Border Radius</label><input class="sbp-input" data-bp-field="settings.style.border_radius" data-bp-style-control type="text" placeholder="14px"></div>
+                            <div class="sbp-field"><label>Shadow</label><select class="sbp-select" data-bp-field="settings.style.shadow.preset" data-bp-style-control><option value=""></option><option>none</option><option>soft</option><option>medium</option><option>glow</option><option>red_glow</option></select></div>
+                        </div>
+                    </section>
                     <button class="sbp-button sbp-button-primary" type="button" data-bp-save-node>Save Selected Element</button>
                 </div>
             </div>

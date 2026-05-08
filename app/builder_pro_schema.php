@@ -118,6 +118,8 @@ function builder_pro_allowed_style_properties(): array
         'aspect_ratio' => 'aspect-ratio',
         'grid_template_columns' => 'grid-template',
         'color' => 'color',
+        'text_align' => ['left', 'center', 'right'],
+        'text_transform' => ['none', 'uppercase', 'lowercase', 'capitalize'],
         'background_color' => 'color',
         'background_image' => 'media-path',
         'background_size' => 'background-size',

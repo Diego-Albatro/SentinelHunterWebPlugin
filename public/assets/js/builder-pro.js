@@ -20,6 +20,7 @@
         data: {},
         selectedId: null,
         activeTab: 'elements',
+        activeDevice: 'desktop',
         activeDragWidgetType: '',
         dirty: false
     };
@@ -35,6 +36,7 @@
     const storageStateLabel = shell.querySelector('[data-bp-storage-state-label]');
     const inspectorEmpty = shell.querySelector('[data-bp-inspector-empty]');
     const contentPanel = shell.querySelector('[data-bp-tab="content"]');
+    const styleEmpty = shell.querySelector('[data-bp-style-empty]');
     const selectedDropZone = shell.querySelector('[data-bp-selected-drop-zone]');
     const mediaListEl = shell.querySelector('[data-bp-media-list]');
     const mediaMessageEl = shell.querySelector('[data-bp-media-message]');
@@ -191,8 +193,43 @@
     }
 
     function styleFieldFromPath(path) {
-        const prefix = 'settings.style.';
-        return path && path.startsWith(prefix) ? path.slice(prefix.length) : '';
+        const match = String(path || '').match(/^settings(?:\.responsive\.(?:desktop|tablet|mobile))?\.style\.([a-zA-Z0-9_-]+)/);
+        return match ? match[1] : '';
+    }
+
+    function advancedFieldFromPath(path) {
+        const match = String(path || '').match(/^settings(?:\.responsive\.(?:desktop|tablet|mobile))?\.advanced\.([a-zA-Z0-9_-]+)/);
+        return match ? match[1] : '';
+    }
+
+    function isStyleInspectorInput(input) {
+        return Boolean(input && input.closest('[data-bp-tab="style"]'));
+    }
+
+    function fieldPathForInput(input) {
+        const path = input && input.dataset ? (input.dataset.bpField || '') : '';
+        if (!isStyleInspectorInput(input) || state.activeDevice === 'desktop') {
+            return path;
+        }
+        if (path.startsWith('settings.style.')) {
+            return 'settings.responsive.' + state.activeDevice + '.style.' + path.slice('settings.style.'.length);
+        }
+        if (path.startsWith('settings.advanced.')) {
+            return 'settings.responsive.' + state.activeDevice + '.advanced.' + path.slice('settings.advanced.'.length);
+        }
+        return path;
+    }
+
+    function settingsSourceForPath(element, path) {
+        element.settings = element.settings && typeof element.settings === 'object' && !Array.isArray(element.settings) ? element.settings : {};
+        const match = String(path || '').match(/^settings\.responsive\.(desktop|tablet|mobile)\./);
+        if (!match) {
+            return element.settings;
+        }
+        const device = match[1];
+        element.settings.responsive = element.settings.responsive && typeof element.settings.responsive === 'object' && !Array.isArray(element.settings.responsive) ? element.settings.responsive : {};
+        element.settings.responsive[device] = element.settings.responsive[device] && typeof element.settings.responsive[device] === 'object' && !Array.isArray(element.settings.responsive[device]) ? element.settings.responsive[device] : {};
+        return element.settings.responsive[device];
     }
 
     function ensureContent(element) {
@@ -232,7 +269,8 @@
             settings: {
                 content: settings.content || {},
                 style: settings.style || {},
-                advanced: settings.advanced || {}
+                advanced: settings.advanced || {},
+                responsive: settings.responsive || {}
             }
         };
     }
@@ -365,10 +403,10 @@
             selectedLabel.textContent = element ? (element.name || element.type || 'Selected element') : 'No element selected.';
         }
         if (selectedMeta) {
-            selectedMeta.textContent = element ? ((element.type || '') + ' / ' + (element.id || '')) : 'Select from Navigator or click the canvas to edit content.';
+            selectedMeta.textContent = element ? ((element.type || '') + ' / ' + (element.id || '') + ' / ' + state.activeDevice) : 'Select from Navigator or click the canvas to edit content.';
         }
         shell.querySelectorAll('[data-bp-field]').forEach((input) => {
-            input.value = element ? normalizeFieldValue(getPath(element, input.dataset.bpField)) : '';
+            input.value = element ? normalizeFieldValue(getPath(element, fieldPathForInput(input))) : '';
         });
         updateContentFieldVisibility(element);
         if (responsiveEl) {
@@ -377,6 +415,7 @@
         updateSelectedDropZone(element);
         updateDeleteControls(element);
         updateMediaControlState(element);
+        updateStyleControlState(element);
     }
 
     function nodeCanBeDeleted(element) {
@@ -460,6 +499,14 @@
         if (inspectorEmpty) {
             inspectorEmpty.hidden = Boolean(element && visibleFields > 1);
         }
+    }
+
+    function updateStyleControlState(element) {
+        if (!styleEmpty) {
+            return;
+        }
+        const type = element && element.type ? element.type : '';
+        styleEmpty.hidden = Boolean(type && type !== 'page');
     }
 
     function updateSelectedDropZone(element) {
@@ -658,6 +705,10 @@
             return;
         }
         if (mode === 'background') {
+            if (!nodeSupportsBackgroundControls(element)) {
+                setStatus('Select a section or container for background media', 'error');
+                return;
+            }
             updateElementStyleField(element, 'background_image', path);
             const style = ensureStyle(element);
             if (!style.background_size) {
@@ -677,6 +728,10 @@
             return;
         }
 
+        if (!nodeSupportsImageControls(element)) {
+            setStatus('Select an image block first', 'error');
+            return;
+        }
         updateElementContentField(element, 'image_path', path);
         if (asset.alt_text && !getPath(element, 'settings.content.alt_text')) {
             updateElementContentField(element, 'alt_text', asset.alt_text);
@@ -725,7 +780,7 @@
             return;
         }
         if (!/\.(?:jpe?g|png|webp)$/i.test(file.name || '')) {
-            setStatus('Upload rejected: JPG, PNG, or WebP only', 'error');
+            setStatus('Upload rejected: Only JPG, JPEG, PNG, and WebP images are allowed.', 'error');
             return;
         }
         if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
@@ -1151,20 +1206,23 @@
             if (!element) {
                 return;
             }
-            setPath(element, input.dataset.bpField, coerceFieldValue(input.dataset.bpField, input.value));
+            const path = fieldPathForInput(input);
+            setPath(element, path, coerceFieldValue(path, input.value));
             markDirty();
-            sendLivePreviewPatch(element, contentFieldFromPath(input.dataset.bpField), styleFieldFromPath(input.dataset.bpField));
+            sendLivePreviewPatch(element, contentFieldFromPath(path), styleFieldFromPath(path), advancedFieldFromPath(path), path);
         });
     });
 
     // Device mode logic changes the preview canvas width without changing public pages.
     shell.querySelectorAll('[data-bp-device]').forEach((button) => {
         button.addEventListener('click', () => {
-            shell.dataset.device = button.dataset.bpDevice;
+            state.activeDevice = button.dataset.bpDevice || 'desktop';
+            shell.dataset.device = state.activeDevice;
             shell.querySelectorAll('[data-bp-device]').forEach((item) => item.classList.toggle('is-active', item === button));
             if (previewNote) {
                 previewNote.textContent = button.getAttribute('aria-label') || 'Preview';
             }
+            fillFields(findElement(state.selectedId));
         });
     });
 
@@ -1340,25 +1398,32 @@
         frame.contentWindow.postMessage({ type, widgetType: widgetType || '' }, window.location.origin);
     }
 
-    function sendLivePreviewPatch(element, field, styleField) {
+    function sendLivePreviewPatch(element, field, styleField, advancedField, sourcePath) {
         if (!frame || !frame.contentWindow || !element) {
             return;
         }
-        const content = (element.settings && element.settings.content) || {};
-        const style = (element.settings && element.settings.style) || {};
+        const sourceSettings = settingsSourceForPath(element, sourcePath || '');
+        const content = (sourceSettings && sourceSettings.content) || ((element.settings && element.settings.content) || {});
+        const style = (sourceSettings && sourceSettings.style) || {};
+        const advanced = (sourceSettings && sourceSettings.advanced) || {};
         const patchContent = field && Object.prototype.hasOwnProperty.call(content, field)
             ? { [field]: content[field] }
             : content;
         const patchStyle = styleField && Object.prototype.hasOwnProperty.call(style, styleField)
             ? { [styleField]: style[styleField] }
             : {};
+        const patchAdvanced = advancedField && Object.prototype.hasOwnProperty.call(advanced, advancedField)
+            ? { [advancedField]: advanced[advancedField] }
+            : {};
         frame.contentWindow.postMessage({
             type: 'sbp-apply-preview-patch',
             nodeId: element.id || '',
             nodeType: element.type || '',
-            patch: { content: patchContent, style: patchStyle },
+            patch: { content: patchContent, style: patchStyle, advanced: patchAdvanced },
             content: patchContent,
             style: patchStyle,
+            advanced: patchAdvanced,
+            device: state.activeDevice,
             name: element.name || ''
         }, window.location.origin);
     }
@@ -1600,15 +1665,23 @@
 
         function applyStylePatch(selected, style) {
             const cssMap = {
+                display: 'display',
+                flex_direction: 'flexDirection',
+                justify_content: 'justifyContent',
+                align_items: 'alignItems',
                 width: 'width',
                 max_width: 'maxWidth',
                 height: 'height',
+                aspect_ratio: 'aspectRatio',
+                grid_template_columns: 'gridTemplateColumns',
                 object_fit: 'objectFit',
                 background_size: 'backgroundSize',
                 background_position: 'backgroundPosition',
                 background_repeat: 'backgroundRepeat',
                 background_color: 'backgroundColor',
                 color: 'color',
+                text_align: 'textAlign',
+                text_transform: 'textTransform',
                 border_radius: 'borderRadius',
                 radius: 'borderRadius',
                 gap: 'gap'
@@ -1623,29 +1696,152 @@
                 if (cssProperty) {
                     selected.style[cssProperty] = value;
                 }
+                if (field === 'typography' && style[field] && typeof style[field] === 'object') {
+                    const typographyMap = {
+                        family: 'fontFamily',
+                        size: 'fontSize',
+                        weight: 'fontWeight',
+                        line_height: 'lineHeight',
+                        letter_spacing: 'letterSpacing'
+                    };
+                    Object.keys(typographyMap).forEach((key) => {
+                        if (Object.prototype.hasOwnProperty.call(style[field], key)) {
+                            selected.style[typographyMap[key]] = style[field][key] == null ? '' : String(style[field][key]);
+                        }
+                    });
+                }
+                if (field === 'border') {
+                    if (value === 'none') {
+                        selected.style.border = 'none';
+                    } else if (style[field] && typeof style[field] === 'object') {
+                        const border = style[field];
+                        selected.style.border = [
+                            border.width || '1px',
+                            border.style || 'solid',
+                            border.color || '#ffffff'
+                        ].join(' ');
+                    }
+                }
+                if (field === 'shadow') {
+                    const preset = style[field] && typeof style[field] === 'object' ? (style[field].preset || '') : value;
+                    const shadows = {
+                        none: 'none',
+                        soft: '0 18px 50px rgba(0,0,0,0.22)',
+                        medium: '0 24px 64px rgba(0,0,0,0.32)',
+                        glow: '0 0 36px rgba(255,37,37,0.28)',
+                        red_glow: '0 0 0 1px rgba(255,37,37,0.22),0 22px 70px rgba(255,37,37,0.26)',
+                        deep: '0 28px 80px rgba(0,0,0,0.38)'
+                    };
+                    selected.style.boxShadow = shadows[preset] || '';
+                }
+            });
+        }
+
+        function applyAdvancedPatch(selected, advanced) {
+            Object.keys(advanced || {}).forEach((field) => {
+                const value = advanced[field];
+                if (field !== 'margin' && field !== 'padding') {
+                    return;
+                }
+                if (typeof value === 'string') {
+                    selected.style[field] = value;
+                    return;
+                }
+                if (value && typeof value === 'object') {
+                    ['top', 'right', 'bottom', 'left'].forEach((side) => {
+                        if (Object.prototype.hasOwnProperty.call(value, side)) {
+                            selected.style[field + side.charAt(0).toUpperCase() + side.slice(1)] = value[side] == null ? '' : String(value[side]);
+                        }
+                    });
+                }
             });
         }
 
         function imagePlaceholderHtml(label) {
-            return '<div class="sbp-builder-image-placeholder" role="img" aria-label="' + escapeHtml(label || 'Builder image') + '">'
+            return '<div class="sbp-image-placeholder sbp-builder-image-placeholder" role="img" aria-label="' + escapeHtml(label || 'Builder image') + '">'
                 + '<span aria-hidden="true"></span><strong>Image Placeholder</strong><small>' + escapeHtml(label || 'Choose image') + '</small></div>';
         }
 
-        function replaceImageWithPlaceholder(selected, label) {
-            if (selected.matches('figure')) {
-                selected.innerHTML = imagePlaceholderHtml(label);
-                return selected;
-            }
-            const figure = document.createElement('figure');
-            figure.className = selected.className || 'sbp-el sbp-type-image';
-            ['data-sbp-element', 'data-sbp-node-id', 'data-sbp-node-type', 'data-sbp-node-name', 'data-sbp-editable'].forEach((name) => {
-                if (selected.hasAttribute(name)) {
-                    figure.setAttribute(name, selected.getAttribute(name) || '');
+        function copyEditorAttrs(from, to) {
+            ['data-sbp-element', 'data-sbp-node-id', 'data-sbp-node-type', 'data-sbp-node-name', 'data-sbp-editable', 'data-sbp-drop-target'].forEach((name) => {
+                if (from.hasAttribute(name)) {
+                    to.setAttribute(name, from.getAttribute(name) || '');
                 }
             });
-            figure.innerHTML = imagePlaceholderHtml(label);
-            selected.replaceWith(figure);
-            return figure;
+        }
+
+        function ensureImageBlock(selected) {
+            if (!selected.matches('img')) {
+                selected.classList.add('sbp-image-block');
+                return selected;
+            }
+            const block = document.createElement('div');
+            block.className = 'sbp-image-block ' + (selected.className || 'sbp-el sbp-type-image');
+            copyEditorAttrs(selected, block);
+            const frame = document.createElement('figure');
+            frame.className = 'sbp-image-frame';
+            selected.className = 'sbp-image';
+            ['data-sbp-element', 'data-sbp-node-id', 'data-sbp-node-type', 'data-sbp-node-name', 'data-sbp-editable', 'data-sbp-drop-target'].forEach((name) => {
+                selected.removeAttribute(name);
+            });
+            frame.appendChild(selected.cloneNode(true));
+            block.appendChild(frame);
+            selected.replaceWith(block);
+            return block;
+        }
+
+        function ensureImageFrame(selected) {
+            const block = ensureImageBlock(selected);
+            let frame = block.querySelector('.sbp-image-frame');
+            if (!frame) {
+                frame = document.createElement('figure');
+                frame.className = 'sbp-image-frame';
+                block.innerHTML = '';
+                block.appendChild(frame);
+            }
+            return frame;
+        }
+
+        function replaceImageWithPlaceholder(selected, label) {
+            const block = ensureImageBlock(selected);
+            const frame = ensureImageFrame(block);
+            frame.innerHTML = imagePlaceholderHtml(label);
+            return block;
+        }
+
+        function applyImageContent(selected, content) {
+            let block = ensureImageBlock(selected);
+            const frame = ensureImageFrame(block);
+            if (content.image_path && safePreviewMediaPath(content.image_path)) {
+                let img = frame.querySelector('img.sbp-image');
+                if (!img) {
+                    frame.innerHTML = '';
+                    img = document.createElement('img');
+                    img.className = 'sbp-image';
+                    img.setAttribute('loading', 'lazy');
+                    frame.appendChild(img);
+                }
+                img.setAttribute('src', content.image_path);
+                img.setAttribute('alt', content.alt_text || '');
+                return block;
+            }
+            if (Object.prototype.hasOwnProperty.call(content, 'image_path')) {
+                block = replaceImageWithPlaceholder(block, content.alt_text || 'Choose image');
+            } else if (content.alt_text) {
+                const img = frame.querySelector('img.sbp-image');
+                if (img) {
+                    img.setAttribute('alt', content.alt_text);
+                }
+                const placeholder = frame.querySelector('.sbp-builder-image-placeholder');
+                const label = frame.querySelector('.sbp-builder-image-placeholder small');
+                if (placeholder) {
+                    placeholder.setAttribute('aria-label', content.alt_text);
+                }
+                if (label) {
+                    label.textContent = content.alt_text;
+                }
+            }
+            return block;
         }
 
         function patchNode(data) {
@@ -1655,7 +1851,9 @@
             }
             const content = (data.patch && data.patch.content) || data.content || {};
             const style = (data.patch && data.patch.style) || data.style || {};
+            const advanced = (data.patch && data.patch.advanced) || data.advanced || {};
             applyStylePatch(selected, style);
+            applyAdvancedPatch(selected, advanced);
             Object.keys(content).forEach((field) => {
                 const fieldEl = selected.querySelector('[data-sbp-content-field="' + escapeCssIdentifier(field) + '"]');
                 if (fieldEl && field !== 'image_path' && field !== 'alt_text') {
@@ -1663,28 +1861,7 @@
                 }
             });
             if (data.nodeType === 'image') {
-                let imageOwner = selected;
-                let img = selected.matches('img') ? selected : selected.querySelector('img');
-                if (content.image_path && safePreviewMediaPath(content.image_path)) {
-                    if (!img && imageOwner.matches('figure')) {
-                        imageOwner.innerHTML = '<img alt="" loading="lazy">';
-                        img = imageOwner.querySelector('img');
-                    }
-                    if (img) {
-                        img.setAttribute('src', content.image_path);
-                        img.setAttribute('alt', content.alt_text || '');
-                    }
-                } else if (Object.prototype.hasOwnProperty.call(content, 'image_path')) {
-                    imageOwner = replaceImageWithPlaceholder(selected, content.alt_text || 'Choose image');
-                } else if (content.alt_text && imageOwner.matches('figure')) {
-                    const label = imageOwner.querySelector('.sbp-builder-image-placeholder small');
-                    if (label) {
-                        label.textContent = content.alt_text;
-                    }
-                    imageOwner.querySelector('.sbp-builder-image-placeholder')?.setAttribute('aria-label', content.alt_text);
-                } else if (content.alt_text && img) {
-                    img.setAttribute('alt', content.alt_text);
-                }
+                applyImageContent(selected, content);
                 return;
             }
             if (data.nodeType === 'logo') {

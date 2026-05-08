@@ -223,7 +223,7 @@ function builder_pro_admin_patch_node(array &$element, string $nodeId, array $pa
 
         if (isset($patch['settings']) && is_array($patch['settings'])) {
             $element['settings'] = is_array($element['settings'] ?? null) ? $element['settings'] : [];
-            foreach (['content', 'style', 'advanced'] as $group) {
+            foreach (['content', 'style', 'advanced', 'responsive'] as $group) {
                 if (array_key_exists($group, $patch['settings']) && is_array($patch['settings'][$group])) {
                     $element['settings'][$group] = builder_pro_admin_clean_patch_value($patch['settings'][$group]);
                 }
@@ -284,7 +284,7 @@ function builder_pro_admin_validate_node_patch(array $patch): array
             $errors[] = 'Patch settings must be an object.';
         } else {
             foreach (array_keys($patch['settings']) as $group) {
-                if (!in_array($group, ['content', 'style', 'advanced'], true)) {
+                if (!in_array($group, ['content', 'style', 'advanced', 'responsive'], true)) {
                     $errors[] = 'Patch contains an unsupported settings group.';
                 }
             }
