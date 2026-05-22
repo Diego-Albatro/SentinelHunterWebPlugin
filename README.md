@@ -352,3 +352,4 @@ Do not commit `.env`. Do not hardcode database passwords, license hash secrets, 
 ## Phase Boundary
 
 This phase does not include EXE/CLI integration, scanner runtime enforcement, payment integration, checkout, GUI integration, or visual editing. Those belong in later phases.
+"# SentinelHunterWebPlugin" 
